@@ -31,12 +31,91 @@ Do not open `index.html` straight from disk. `ui.js` registers the service worke
 ## Quick start
 
 1. Start the server and open `http://localhost:8765/superpower/`.
-2. Click **Start campaign**.
-3. Enter a username, pick a country and an avatar, then click **Take command**.
-4. Click **Mission 1: Boot Camp**. Read the three briefing pages, then click **Deploy**.
-5. Tap one of your pawns (the pieces at the bottom of the board). Tap a green dot to move it.
+2. Click **Play**. The first time, the game asks for a username. Enter it and click **Continue**. Then pick a country and an avatar, and click **Take command**.
+3. On the mission map, tap the **Mission 1** badge. It is the one that pulses. Click **Next** twice to read the three briefing pages, then click **Deploy**.
+4. Tap one of your pawns (the pieces at the bottom of the board). Tap a green dot to move it.
 
 Mission 1 is won by moving a pawn to the top row, or by capturing every enemy pawn.
+
+## Home screen
+
+The home screen is the first screen you see. It has three parts.
+
+- **Play.** The button text depends on your saved progress:
+  - No progress: **Play**. The first press asks for your username, country and avatar.
+  - Some progress: **Continue: Mission N**, where N is the first mission you have not cleared. The map opens with that mission's briefing.
+  - Every mission cleared: **Mission map**. The map opens with no briefing.
+- **Progress line.** It sits above the button once you have progress. It shows the total stars and the number of cleared missions, for example `★ 3 · 1/100 cleared`.
+- **Icon bar.** It runs along the bottom.
+  - **Sound on** or **Sound off**. It turns sound effects and music off or on together. The label says **Sound off** only when both are off.
+  - **Settings**. It opens the Settings sheet. See Settings below.
+  - **Install**. It is hidden when the game already runs as an installed app. If the browser offers an install prompt, the button opens it. Otherwise it shows a short sheet. On iPhone and iPad, the sheet explains how to use **Add to Home Screen** in Safari.
+
+## Battle screen
+
+The battle screen has a two-row header at the top, the board in the middle, and a bar of buttons at the bottom. The header has these parts.
+
+Row 1, from left to right:
+
+- **Menu** (three lines). It opens the pause menu. See Pause menu below.
+- **Mission title**. It shows the mission number and name. Tap it to open the Mission card.
+- **Coins**. It shows your coin count. Tap it to see a short tip about spending coins in the Armory.
+- **View button**. It switches between the 3D and 2D board. The label shows the view you switch to. The board starts in 3D, so the button reads **2D**. Tap it to switch. Hold it for about half a second to reset the camera. Your view choice and camera angle are saved in this browser.
+
+Row 2, from left to right:
+
+- **Land bar**. It shows your land share and the main enemy's share as percentages. Tap it to open the Mission card. The Mission card lists every army.
+- **Goal flag**. It appears only on missions with a land goal. It sits on the bar at the goal share and reads, for example, `60% wins`. Tap it to see a short tip.
+- **Turn chip**. It shows `Turn N/limit`, for example `Turn 3/30`. Tap it to see the turn rule for this mission.
+
+### Mission card
+
+The Mission card slides down from the header. It shows the mission goal, the turn limit, the hold progress (on hold missions only), each army's land share with the unclaimed share, and the powers on sale.
+
+- **Open it.** Tap the mission title or the land bar.
+- **Close it.** Use the × button, tap the mission title or the land bar again, tap outside the header, press Escape, or swipe up on the card by more than 45 pixels while the card is at the top of its scroll.
+- **It does not pause the game.** The enemy keeps moving while the card is open.
+
+### Tips in the header
+
+Each of these four controls shows a short tip when it gets focus or when you tap it: the coins, the goal flag, the turn chip and the view button. The tip hides when focus leaves the control or when you tap elsewhere in the battle. The turn chip tip shows the turn rule for the current mission. It does not show a fixed sentence.
+
+### Camera
+
+In 3D, drag the board to turn it and tilt it. With a board square focused, Shift and an arrow key turn or tilt it too. To reset the camera, hold the view button for about half a second, or use **Camera reset** in the pause menu. The reset returns the camera to no turn and a 24 degree tilt. The reset works from either view, but it has a visible effect only in 3D.
+
+## Pause menu
+
+Tap **Menu** in the battle header. The battle stops, and a full-screen pause menu opens. It has a large **Resume** button and a grid of eight tiles.
+
+- **Restart.** Starts the mission again. Tap it twice. The first tap changes the label to **Tap again to restart**.
+- **Mission map.** Leaves the battle and opens the map. One tap is enough.
+- **Home.** Leaves the battle and opens the home screen. Tap it twice, as with Restart. The first tap changes the label to **Tap again to go home**.
+- **How to play.** Shows the mission goal, the turn rule and the pieces and powers new in this mission. **Back** returns to the pause menu.
+- **Tips on** or **Tips off.** Turns the adviser tips on or off. Turning them on starts again from the first tip.
+- **Sound on** or **Sound off.** Turns sound effects on or off. It does not change the music.
+- **Music on** or **Music off.** Turns the music on or off. It does not change sound effects.
+- **Camera reset.** Resets the 3D camera, as the hold on the view button does.
+
+To leave the menu, press **Resume**, press Escape, press the browser's Back button, or tap the dark area outside the menu.
+
+Pausing holds the enemy's turn. If the enemy was about to move, its moves run when you resume.
+
+Restart, Home and Mission map end the battle in progress. They do not count as a loss. Coins and powers bought in that battle are not kept, because the game saves them only when you win.
+
+## Settings
+
+Open **Settings** from the home screen. The Settings sheet has two buttons.
+
+- **Mission select (test).** It lists every mission. Tap a row to start that mission with the tips on. Above the list are three buttons:
+  - **Unlock all** sets every mission to at least one star, so all missions unlock.
+  - **+200 coins** adds 200 coins to your saved coins. It applies to the next battle you start.
+  - **All powers x3** sets your saved powers to 3 of each. It applies to the next battle you start.
+
+  These buttons change your saved progress. Use them only for testing.
+- **Reset progress.** It opens a sheet titled **Reset progress?**. Choose **Cancel** to go back, or **Reset everything** to confirm. The reset clears your stars, coins, powers, Sidestep Orders and series scores. It keeps your username, country, avatar and sound settings. It does not show the first-run name and country steps again.
+
+Close the sheet with the × button or Escape.
 
 ## Campaign structure
 
@@ -122,7 +201,7 @@ If an image is missing, the band shows its dark fallback colour and no picture. 
 2. Generate a new image from that entry. Make it a portrait PNG, 1024 by 1536 pixels. Keep the middle of the image quiet. The badges and the route sit there.
 3. Save the new PNG as `art/map/actNN.png`. Keep the old file if you want to go back.
 4. Convert the PNG to WebP at 768 by 1152 pixels. Save it as `superpower/img/map/actNN.webp`, and replace the old file. Check that the file is 768 by 1152 pixels.
-5. Bump the cache version in `superpower/sw.js`. The `V` constant is `cq-v17` now. Change it to a new value, such as `cq-v18`. The file comment says to bump `V` when a file changes.
+5. Bump the cache version in `superpower/sw.js`. The `V` constant is `cq-v21` now. Change it to a new value, such as `cq-v22`. The file comment says to bump `V` when a file changes.
 6. Open `http://localhost:8765/superpower/` and check the band. Check it in both the cleared and locked states.
 
 ### Add a theatre
@@ -518,7 +597,7 @@ Each computer army plans against the others as one opponent. `view` merges the a
 
 Progress saves in your browser's `localStorage`, under the key `chessrisk.superpower.v2`. The save holds your username, country, avatar, coins, powers, Sidestep Orders, stars and the series score for each mission. Powers and Sidestep Orders are saved when you win a game. A save belongs to one browser and one address. `http://localhost:8765` and `http://localhost:8766` have separate saves.
 
-**Reset progress** clears stars, coins, powers, Sidestep Orders and series scores. It keeps your username, country, avatar and sound setting.
+**Reset progress** clears stars, coins, powers, Sidestep Orders and series scores. It keeps your username, country, avatar and sound setting. The button is on the Settings sheet. See Settings.
 
 ### Migration from v1
 
@@ -585,7 +664,7 @@ The Phase 5 block has five `CONTROL` lines. The full run of the test file printe
 
 Each objective check has a negative control. A `CONTROL` line passes when the check rejects a wrong value.
 
-They do not check fog, regions, Fortify, Mobilize, Blitz, Annex, Sidestep Orders or the Artillery move rules. Fleet shots are checked only in the level 43 walkthrough. The fog rules for Jets are not checked. The tests do not load `ui.js`. So the turn loop, the land meter, the colours, the mini board, an ally's sight in the fog, and Hint are not tested.
+They do not check fog, regions, Fortify, Mobilize, Blitz, Annex, Sidestep Orders or the Artillery move rules. Fleet shots are checked only in the level 43 walkthrough. The fog rules for Jets are not checked. `levels.test.js` does not load `ui.js`. So the turn loop, the land meter, the colours, the mini board, an ally's sight in the fog, and Hint are not tested by it. The UI tests below load `ui.js`, but they do not test Hint or fog.
 
 Each check prints one line, starting `PASS` or `FAIL`. A failed check prints the reason after `<-`. The last line gives the count, for example `N of M checks passed`. If a check fails, the last line also says how many failed. The process exits with code 1 if any check fails.
 
@@ -629,9 +708,43 @@ The search behind the simulation and the Hint has no Jet-specific code. It gets 
 
 Balance for levels 29 to 100 is untuned. Treat the simulation as a smoke test only. It shows that a level runs. It does not show that a level is fair.
 
+### UI tests
+
+`tests/ui.test.js` loads the game in headless Chrome or Edge and checks the screens described in this README. It covers the home screen, the Settings sheet, the battle header, the Mission card, the camera reset, the pause menu and the opening of the Armory. It also checks the battle layout at two widths, 375 and 1280 pixels, in both 2D and 3D, with the tips on and off.
+
+It needs:
+
+- **Node 22 or later.** The file uses the global `fetch` and `WebSocket`.
+- **Chrome or Edge.** The file looks for a browser in this order: the `CHROMIUM` environment variable, `C:/Program Files/Google/Chrome/Application/chrome.exe`, `C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe`, `/usr/bin/chromium`, and `/usr/bin/google-chrome`. Set `CHROMIUM` to use another browser.
+
+The file uses only built-in Node modules, so you do not run `npm install`.
+
+In PowerShell:
+
+```
+cd C:\Brian-HQ\Projects-Brian\ChessRisk
+node tests/ui.test.js
+```
+
+To use a browser that the file does not find, set `CHROMIUM` first:
+
+```
+cd C:\Brian-HQ\Projects-Brian\ChessRisk
+$env:CHROMIUM = "C:\Program Files\Google\Chrome\Application\chrome.exe"
+node tests/ui.test.js
+```
+
+The run starts a local server for `superpower/` on a free port. It starts the browser headless, with a temporary profile, and runs the checks in the page. It deletes the temporary profile at the end.
+
+Each check prints one line that starts with `PASS` or `FAIL`. The last line gives the count, for example `N of M browser UI checks passed`. The process exits with code 1 when a check fails. Some checks end in `negative control`. Each one passes when the test rejects a wrong state, such as a disabled button that must not fire. If a negative control fails, the matching check can no longer tell the two states apart.
+
+The UI tests do not cover Hint, fog, buying powers in the Armory, or the 3D rendering itself. They check the layout numbers in the page, not the pixels.
+
+The file also has a `JSDOM` option. Set `JSDOM` to the path of a jsdom package that you install yourself. The file does not install it. This mode runs only the interaction checks. It skips the layout checks, because jsdom has no layout engine.
+
 ## Files
 
-- `index.html`: the page. It loads `engine.js`, then `data.js`, then `music.js`, then `ui.js`.
+- `index.html`: the page. It loads `engine.js`, `data.js`, `music.js`, `lib/three.min.js`, `pieces3d.js`, then `ui.js`. The 3D board uses Three.js. `pieces3d.js` sets `window.CQ3D`, and `ui.js` uses it when it is there.
 - `music.js`: the soundtrack player. It plays cues cut from one Mozart track, "One King Standing". Cues: `title` (home, from the first note), `map`, `build` (mission start), `battle` (quiet, low-pass, no voice, loops under the game), `lift` (next mission), `win`, `lose`. `ui.js` calls `MUSIC.play(name)`. The sound switch also mutes the music. Browsers need one tap before sound can start.
 - `audio/`: `cq-a.mp3` is the track from 0 to 95 s. `cq-b.mp3` is the track from 149 to 208 s. The cue times in `music.js` are seconds inside these files. The full track is `../soundtrack/00-main.mp3`. To change a cue, edit its times in `CUES`.
 - `engine.js`: rules, territory, income, ports, ice, Jets, clouds, radar towers, teams and extra armies, win checks and the computer's search. It has no DOM code.
@@ -640,10 +753,12 @@ Balance for levels 29 to 100 is untuned. Treat the simulation as a smoke test on
 - `style.css`: the styles. The sky theme is `.th-sky` in the palette section. The cloud and tower markers are at the end of the file. The violet, orange and teal styles are just above the mission map styles, which are the last section, from `Mission map: the journey` to the end of the file.
 - `img/map/`: the 15 theatre backdrops for the mission map, `act01.webp` to `act15.webp`. See The mission map.
 - `../art/map/`: the art brief (`BRIEF.md`) and the source PNGs. This folder is not served. It sits outside the web root.
-- `sw.js`: the service worker. `ui.js` registers it. Its cache name is `cq-v17`, in the constant `V`. It precaches the game files and the 15 images in `img/map/`. Bump `V` when a file changes.
+- `sw.js`: the service worker. `ui.js` registers it. Its cache name is `cq-v21`, in the constant `V`. It precaches the game files, `pieces3d.js`, `lib/three.min.js`, the 15 images in `img/map/`, the two audio files, the manifest, the two home-screen icons and the four files in `img/ui/`. Audio is cache first. Other requests are network first, with the cache as the offline fallback. Bump `V` when a file changes.
+- `img/ui/`: the art for the home screen and the menus. `home-key-art.webp` is the home background. `logo.webp` and `logo.svg` are the home logo. `menu-icons.webp` is a sprite sheet for the icons on the pause menu, the home icon bar and the Settings sheet.
 - `manifest.webmanifest` and the icon files: home screen install.
 - `bg/`: one background image per theme name in `data.js` (meadow, desert, forest, alpine, steppe, world, sky).
-- `../tests/levels.test.js`: the tests.
+- `../tests/levels.test.js`: the rules and level tests.
+- `../tests/ui.test.js`: the browser tests for the screens. See UI tests.
 
 ## Rules
 
@@ -779,7 +894,7 @@ The code has no path for a mission past 100. Mission 101 would fall into the fin
 
 ### Tests
 
-The test file checks the new rules described under Tests above. It loads `superpower/engine.js` and `superpower/data.js` into one VM context, the same way the browser does with `<script>` tags. It does not load `ui.js`.
+The test file checks the new rules described under Tests above. It loads `superpower/engine.js` and `superpower/data.js` into one VM context, the same way the browser does with `<script>` tags. It does not load `ui.js`. `tests/ui.test.js` loads the game in Chrome or Edge instead. See UI tests.
 
 ### Simulation
 
@@ -806,4 +921,6 @@ Run `node tests/levels.test.js --sim`, with `GAMES` and `FROM` set as shown unde
 - **A theatre band is dark and has no picture.** Its image file is missing, or the name is wrong. The file must be `superpower/img/map/actNN.webp`, with two digits. See The mission map.
 - **The mission map does not open after you edit `data.js`.** A mission with a missing `map`, or with no `news` list, stops `data.js` at load time. The browser console shows the error. The test run stops with the same error, so run `node tests/levels.test.js` to find the field.
 - **A violet, orange or teal piece does not move when you tap it.** You can select only your own pieces. The computer moves the other armies after your move. Teal is your ally in missions 93, 96, 97 and 99.
-- **The Mission select (test) button on the mission map** unlocks all missions, adds 200 coins, and gives you 3 of every power. It changes your saved progress.
+- **Mission select (test)** is on the Settings sheet of the home screen. Unlock all sets every mission to at least one star. +200 coins and All powers x3 apply to the next battle you start. These buttons change your saved progress.
+- **Restart or Home does nothing on the first tap.** Both need a second tap. The first tap changes the label to "Tap again to restart" or "Tap again to go home".
+- **The view button says 2D on a 3D board.** The label shows the view you switch to, not the view you are in. See Battle screen.
