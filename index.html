@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>chesQwest</title>
+<meta name="description" content="chesQwest mixes chess with Risk. Capture pieces, claim land, earn coins and buy powers to grow a nation into a superpower. Free to play in your browser.">
+<meta name="theme-color" content="#09131c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="chesQwest">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="chesQwest">
+<meta property="og:title" content="chesQwest: chess meets conquest">
+<meta property="og:description" content="Capture pieces, claim land, earn coins and buy powers. Grow a nation into a superpower.">
+<meta property="og:url" content="https://chesqwest.vercel.app/">
+<meta property="og:image" content="https://chesqwest.vercel.app/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A chesQwest board: a blue pawn captures a red pawn and claims the square.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="chesQwest: chess meets conquest">
+<meta name="twitter:description" content="Capture pieces, claim land, earn coins and buy powers. Grow a nation into a superpower.">
+<meta name="twitter:image" content="https://chesqwest.vercel.app/og.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='48' fill='%23e5505f'/%3E%3Cpath d='M30 78V68c0-12 7-17 13-26-5 0-9-4-8-9l10-8 3-10 7 9c12 3 20 14 19 29l-2 17z' fill='%230b1620'/%3E%3C/svg%3E">
+<meta name="claude:search" content="chesQwest is a strategy game that mixes chess with Risk. A guided mobile-style campaign teaches the pieces on small boards with tooltips, then adds territory, cities, income, buyable powers, regions and a world map over six missions. You earn points, claim land and grow a nation into a superpower. It looks like a dark war-room map table with round gold and red unit tokens. Also known as territory chess, conquest chess or a chess tutorial game.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- Title -->
+  <section id="scr-title" class="screen">
+    <div class="graticule"></div>
+    <div class="title-inner">
+      <svg class="logo" viewBox="0 0 120 120" role="img" aria-label="chesQwest logo">
+        <defs><radialGradient id="lg" cx="50%" cy="35%" r="70%"><stop offset="0" stop-color="#ff7a86"/><stop offset=".6" stop-color="#e5505f"/><stop offset="1" stop-color="#a8232f"/></radialGradient></defs>
+        <circle cx="60" cy="60" r="56" fill="url(#lg)"/>
+        <circle cx="60" cy="60" r="50" fill="none" stroke="#fff" stroke-opacity=".9" stroke-width="2" stroke-dasharray="2 5.2" stroke-linecap="round"/>
+        <circle cx="60" cy="60" r="42" fill="#0b1620"/>
+        <path d="M60 10l5 9h-10zM60 110l5-9h-10zM10 60l9-5v10zM110 60l-9-5v10z" fill="#fff"/>
+        <g transform="translate(24 22) scale(.72)"><path d="M26 86V74c0-14 8-20 15-31-6 0-10-5-9-11l12-9 4-12 8 11c14 4 23 17 22 34l-2 20z" fill="#e5505f"/><circle cx="50" cy="35" r="3.6" fill="#0b1620"/><rect x="24" y="88" width="56" height="9" rx="3" fill="#fff"/></g>
+        <path d="M84 84l22 22" stroke="#fff" stroke-width="9" stroke-linecap="round"/><path d="M84 84l22 22" stroke="#e5505f" stroke-width="4" stroke-linecap="round"/>
+      </svg>
+      <h1>ches<span class="q">Q</span>west</h1>
+      <div class="eyebrow">Chess meets conquest</div>
+      <p class="tag">Claim land, earn coins and buy powers. Grow a nation into a superpower.</p>
+      <div class="demo" aria-hidden="true">
+        <div class="demo-board">
+          <i class="dq"></i><i class="dq dk"></i><i class="dq"></i>
+          <i class="dq dk"></i><i class="dq"></i><i class="dq dk own"><b class="tint"></b></i>
+          <i class="dq"></i><i class="dq dk"></i><i class="dq"></i>
+          <span class="pc s2 dfoe"><span class="disc"><svg viewBox="0 0 100 100" fill="currentColor"><circle cx="50" cy="29" r="13"/><path d="M38 46h24l5 24H33z"/><rect x="26" y="72" width="48" height="12" rx="4"/></svg></span></span>
+          <span class="pc s1 dpawn"><span class="disc"><svg viewBox="0 0 100 100" fill="currentColor"><circle cx="50" cy="29" r="13"/><path d="M38 46h24l5 24H33z"/><rect x="26" y="72" width="48" height="12" rx="4"/></svg></span></span>
+        </div>
+        <div class="demo-pts"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9.5 9.6c0-1.2 1.1-1.8 2.5-1.8s2.5.6 2.5 1.8-1.1 1.6-2.5 2-2.5.8-2.5 2 1.1 1.8 2.5 1.8 2.5-.6 2.5-1.8"/></svg><span class="nums"><b class="n0">0</b><b class="n1">5</b><b class="n2">8</b></span></div>
+        <p class="demo-cap">Capture. Claim. Earn.</p>
+      </div>
+      <button id="btn-play" class="btn primary big">Start campaign</button>
+      <button id="btn-install" class="btn ghost hidden" type="button">Install app on home screen</button>
+      <div class="foot">
+        <button id="btn-sound" class="link"><span id="snd-ic"></span><span id="snd-label">Sound on</span></button>
+        <button id="btn-reset" class="link">Reset progress</button>
+        <button id="btn-dev" class="btn ghost devbtn">Mission select (test)</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- War table -->
+  <section id="scr-map" class="screen hidden">
+    <header class="maphead">
+      <button id="map-back" class="iconbtn" aria-label="Back to title"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button id="nation-card" class="nation" aria-label="Edit nation">
+        <span class="av" id="nation-av"></span>
+        <span class="nm"><small id="nation-who">Military Architect</small><b><span id="nation-flag" class="fl"></span><span id="nation-name">Nation</span></b></span>
+      </button>
+      <div class="pts static" aria-label="Coins"><svg class="ic coinic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9.5 9.6c0-1.2 1.1-1.8 2.5-1.8s2.5.6 2.5 1.8-1.1 1.6-2.5 2-2.5.8-2.5 2 1.1 1.8 2.5 1.8 2.5-.6 2.5-1.8"/></svg><span id="map-pts">0</span></div>
+    </header>
+    <div class="rankbox">
+      <div><small>Rank</small><b id="rank-name">Recruit</b></div>
+      <div class="rank-bar" id="rank-bar"></div>
+    </div>
+    <div id="map-list" class="maplist"></div>
+    <p id="map-foot" class="mapfoot"></p>
+  </section>
+
+  <!-- Battle -->
+  <section id="scr-game" class="screen hidden">
+    <header class="top">
+      <button id="btn-menu" class="iconbtn" aria-label="Menu"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+      <span class="av sm" id="hud-av"></span>
+      <div class="ttl"><small id="lv-num">Mission 1</small><b id="lv-name">Boot Camp</b></div>
+      <div id="pts" class="pts" aria-label="Coins"><svg class="ic coinic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9.5 9.6c0-1.2 1.1-1.8 2.5-1.8s2.5.6 2.5 1.8-1.1 1.6-2.5 2-2.5.8-2.5 2 1.1 1.8 2.5 1.8 2.5-.6 2.5-1.8"/></svg><span id="pts-n">0</span></div>
+      <button id="board-view" class="iconbtn" type="button" aria-label="Switch to 2D board view">2D</button>
+      <button id="board-reset-view" class="iconbtn" type="button" aria-label="Reset board view" title="Reset board view">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11a8 8 0 1 1 2 6M4 5v6h6"/></svg>
+      </button>
+    </header>
+    <div class="mission">
+      <div id="obj" class="obj"></div>
+      <div id="turnctr" class="turnctr"></div>
+    </div>
+    <div id="meter" class="meter hidden">
+      <div class="bar"><i id="m-me"></i><i id="m-foe"></i><s id="meter-goal-l"></s><s id="meter-goal-r"></s></div>
+      <div id="meter-txt" class="meter-txt"></div>
+    </div>
+    <div id="regions" class="regions hidden"></div>
+    <div id="status" class="status"></div>
+    <div id="boardwrap" class="boardwrap">
+      <div id="board" class="board">
+        <div id="sq-layer" class="layer"></div>
+        <div id="pc-layer" class="layer"></div>
+        <div id="mk-layer" class="layer"></div>
+        <div id="fx-layer" class="layer"></div>
+      </div>
+    </div>
+    <footer class="dock">
+      <div class="util">
+        <button id="undo" class="ubtn"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg><span>Undo</span></button>
+        <button id="hint" class="ubtn"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z"/></svg><span>Hint</span></button>
+        <button id="danger" class="ubtn" aria-label="Show threats"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span>Threats</span></button>
+        <button id="armory" class="ubtn armory"></button>
+      </div>
+      <div id="powers" class="powers"></div>
+    </footer>
+  </section>
+
+  <div id="modal" class="modal hidden"><div id="modal-body" class="sheet"></div></div>
+
+  <div id="coach" class="coach hidden">
+    <div id="ring" class="ring hidden"></div>
+    <div id="bubble" class="bubble">
+      <i id="arrow" class="arrow up"></i>
+      <div class="chead"><span class="avatar">V</span><span class="who"><b id="c-title">Tip</b><small>Adviser Vega &middot; <span id="c-count"></span></small></span></div>
+      <p id="c-text"></p>
+      <div class="cfoot">
+        <button id="c-skip" class="link">Skip tips</button>
+        <button id="c-next" class="btn small primary">Got it</button>
+        <span id="c-do" class="dohint">Do this to continue</span>
+      </div>
+    </div>
+  </div>
+
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+</div>
+<script src="engine.js"></script>
+<script src="data.js"></script>
+<script src="music.js"></script>
+<script src="lib/three.min.js"></script>
+<script src="pieces3d.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>
