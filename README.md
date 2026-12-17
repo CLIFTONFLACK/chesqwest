@@ -1,0 +1,809 @@
+# chesQwest
+
+chesQwest (formerly ChessRisk Superpower) is a browser game. It mixes chess pieces with Risk-style territory. You play a campaign of missions. Each mission adds a rule, a piece, a board or a power.
+
+The game is static files. It has no build step and no npm packages.
+
+## Run it
+
+Prerequisite: Python. The repo does not state a version. `serve.bat` runs `python -m http.server`.
+
+From `C:\Brian-HQ\Projects-Brian\ChessRisk`, double-click `serve.bat`, or run it in a console:
+
+```
+C:\Brian-HQ\Projects-Brian\ChessRisk\serve.bat
+```
+
+The window prints:
+
+```
+Open http://localhost:8765/ in your browser. Close this window to stop.
+```
+
+Open this address in your browser:
+
+```
+http://localhost:8765/superpower/
+```
+
+Do not open `index.html` straight from disk. `ui.js` registers the service worker in `sw.js` only when the page is not on `file:`.
+
+## Quick start
+
+1. Start the server and open `http://localhost:8765/superpower/`.
+2. Click **Start campaign**.
+3. Enter a username, pick a country and an avatar, then click **Take command**.
+4. Click **Mission 1: Boot Camp**. Read the three briefing pages, then click **Deploy**.
+5. Tap one of your pawns (the pieces at the bottom of the board). Tap a green dot to move it.
+
+Mission 1 is won by moving a pawn to the top row, or by capturing every enemy pawn.
+
+## Campaign structure
+
+The campaign has 100 missions. They are grouped into 14 confrontations of 7 missions each, and a finale of 2 missions. Each confrontation follows the same rhythm. See the next section.
+
+All 100 missions are built. Confrontations 13 and 14 add extra armies: violet, orange and, in some missions, a teal ally. The finale is two missions, 99 and 100.
+
+| Confrontation | Name | Missions | Status |
+|---|---|---|---|
+| 1 | The Frontier | 1 to 7 | Playable |
+| 2 | Border Cities | 8 to 14 | Playable |
+| 3 | The Armory | 15 to 21 | Playable |
+| 4 | Alpine Pass | 22 to 28 | Playable |
+| 5 | Steppe Front | 29 to 35 | Playable |
+| 6 | Iron City | 36 to 42 | Playable |
+| 7 | Coastal Landing | 43 to 49 | Playable |
+| 8 | Archipelago | 50 to 56 | Playable |
+| 9 | Frozen Strait | 57 to 63 | Playable |
+| 10 | Skyfield | 64 to 70 | Playable |
+| 11 | Storm Belt | 71 to 77 | Playable |
+| 12 | Eagle's Nest | 78 to 84 | Playable |
+| 13 | Three Crowns | 85 to 91 | Playable |
+| 14 | Four Corners | 92 to 98 | Playable |
+| Finale | Joint Chiefs and Superpower | 99 to 100 | Playable |
+
+## Level rhythm
+
+Each confrontation has seven missions. They take these roles, in this order: recon, skirmish, pressure, objective, elite, gauntlet, boss.
+
+The seventh mission, the boss, is best of 3. The other six are one game. The mission table below shows the role of each mission.
+
+The finale breaks the rhythm. Mission 99 has the role `war` and is one game. Mission 100 is a boss, best of 3.
+
+## The mission map
+
+The mission map is the campaign screen. It is a journey, like a level map in a phone game. Mission 1 is at the foot of the screen. The finale is at the top. Scroll up to go forward.
+
+The map is built by `renderMap()` in `superpower/ui.js`. The styles are in the last section of `superpower/style.css`, from the comment `Mission map: the journey`.
+
+### Theatres
+
+Each confrontation is a theatre. A theatre is one painted band. It has:
+
+- A header. It shows the theatre number, the domain (Land, Sea, Air or Combined arms), the name, a short blurb, and a count such as `3/7`. The count is the number of cleared missions.
+- A winding supply route that joins the badges.
+- One round badge for each mission. Boss missions use a larger hexagonal badge.
+
+Boss missions are 7, 14, 21, 28, 35, 42, 49, 56, 63, 70, 77, 84, 91 and 98, which are the seventh mission of each confrontation. Mission 100 is also a boss. Mission 99 is a round badge.
+
+The finale theatre has two missions, 99 and 100. It has two badges on a shorter route, not seven.
+
+Theatres come from the `ACTS` list in `superpower/data.js`. Each theatre shows its name, domain and blurb from that list. The newest theatre sits at the top.
+
+### Badge states
+
+- **Cleared.** The badge is gold. Up to three stars sit under its name. A filled star is one you earned.
+- **Next.** The badge is blue and pulses. Your avatar floats above it. This is the first mission you have not cleared.
+- **Locked.** The badge is dark. It shows a padlock, not a number. You cannot tap it.
+
+A mission unlocks when the mission before it has at least one star.
+
+When the map opens, it scrolls to the next mission. After a win that unlocks a mission, the map scrolls to that mission and plays a coin sound.
+
+A best-of-3 boss shows its series score only in the badge's accessible label, for example `best of 3: 1 won, 0 lost`. The score is not drawn on screen.
+
+### Theatre images
+
+Each theatre has a backdrop image at `superpower/img/map/actNN.webp`. `NN` is the theatre number with two digits: `act01.webp` to `act15.webp`. The page loads the image as the band's background. A dark gradient sits over it, so the white text stays readable.
+
+Each image is 768 by 1152 pixels, in WebP. The current files are 23 to 96 KB.
+
+The source PNGs are kept in `art/map/` in the repository root, as `act01.png` to `act15.png`. That folder is outside `superpower/`, so the web server does not serve it. `superpower/` is the web root.
+
+The art brief is `art/map/BRIEF.md`. It gives the look, the subject of each theatre, and the rules: no text, no people, and a quiet middle. The brief sets the size as 1024 by 1536 pixels, as a PNG.
+
+The images were generated with the Codex image generator, from that brief. They were converted to WebP with Pillow. The conversion script is not in this repository. The quality setting that was used is not recorded.
+
+If an image is missing, the band shows its dark fallback colour and no picture. The page does not report an error.
+
+### Replace one theatre image
+
+1. Open `art/map/BRIEF.md` and read the entry for the theatre.
+2. Generate a new image from that entry. Make it a portrait PNG, 1024 by 1536 pixels. Keep the middle of the image quiet. The badges and the route sit there.
+3. Save the new PNG as `art/map/actNN.png`. Keep the old file if you want to go back.
+4. Convert the PNG to WebP at 768 by 1152 pixels. Save it as `superpower/img/map/actNN.webp`, and replace the old file. Check that the file is 768 by 1152 pixels.
+5. Bump the cache version in `superpower/sw.js`. The `V` constant is `cq-v17` now. Change it to a new value, such as `cq-v18`. The file comment says to bump `V` when a file changes.
+6. Open `http://localhost:8765/superpower/` and check the band. Check it in both the cleared and locked states.
+
+### Add a theatre
+
+The game has 15 theatres. They cover missions 1 to 100. The code has no path for a sixteenth theatre. Mission 101 would fall into the finale. To add a theatre, you must add missions first. Follow the steps under Developer notes, Add a level. Then:
+
+1. Add an entry to `ACTS` in `superpower/data.js`. Give it `n`, `name`, `domain` (`land`, `sea`, `air` or `mixed`), `theme`, `tier` and `blurb`. Give it `from` and `to`. The line that sets `from`, `to` and `playable` for each act covers only the first 14 entries. The finale sets its own values on the line after. A new entry must set its own values too.
+2. Add an entry to `AI_BASE` in `data.js`, or give each level an explicit `ai` field.
+3. Save the theatre image as `superpower/img/map/actNN.webp`. Use two digits for `NN`.
+4. Add the image path to the `FILES` list in `superpower/sw.js`, and bump `V`.
+5. Update `tests/levels.test.js`. Lines 25 to 28 check for 15 theatres and 100 levels.
+
+An entry in `ACTS` with no missions built shows as a band with **Coming soon**. The band still uses its image as the background.
+
+### Layout numbers
+
+`renderMap()` in `superpower/ui.js` sets the layout. `SLOT_X` is the sideways position, in percent, of the seven badges. `ROW` is the height between badges, in pixels, and `TOP` and `FOOT` are the space at the top and the foot of each band. Change these in `ui.js`, not in the CSS.
+
+## Missions 1 to 84
+
+"Turn limit" is the number of turns before the land count decides the game. A turn is your move, then the move of each computer army. From mission 85 there can be up to three computer armies. See Extra armies. In hold and escort missions you lose at the turn limit, whatever the land count. See Objectives.
+
+"All six" in the Powers column means Reinforce, Fortify, Airstrike, Mobilize, Blitz and Annex.
+
+| Mission | Name | Role | Objective | Powers on sale | Turn limit |
+|---|---|---|---|---|---|
+| 1 | Boot Camp | Recon | Flag | None | 25 |
+| 2 | Open Ground | Skirmish | Flag | None | 25 |
+| 3 | Pawn Storm | Pressure | Flag | None | 30 |
+| 4 | Hold the Line | Objective | Flag, or survive 8 turns | None | 14 |
+| 5 | Crossfire | Elite | Flag | None | 30 |
+| 6 | Outnumbered | Gauntlet | Flag | None | 30 |
+| 7 | Frontier Captain | Boss (best of 3) | Flag. A new enemy pawn every 4 turns | None | 32 |
+| 8 | Rook Drill | Recon | King | None | 30 |
+| 9 | King's Guard | Skirmish | King | None | 30 |
+| 10 | Border Skirmish | Pressure | King. Income | None | 30 |
+| 11 | The Convoy | Objective | Escort: your Rook must reach the top row | None | 30 |
+| 12 | Desert Convoy | Elite | King. Income | None | 30 |
+| 13 | Hold the Cities | Gauntlet | King, or hold all 4 cities for 5 turns. Income | None | 30 |
+| 14 | Border Warlord | Boss (best of 3) | King. Income. A new enemy pawn every 5 turns | None | 45 |
+| 15 | Knight Drill | Recon | King. Income | None | 30 |
+| 16 | Bishop Drill | Skirmish | King. Income | None | 30 |
+| 17 | The Armory | Pressure | King. Income | Reinforce | 40 |
+| 18 | Fortify | Objective | King, or hold both cities for 5 turns. Income | Reinforce, Fortify | 36 |
+| 19 | Forest Ambush | Elite | King. Income | Reinforce, Fortify | 40 |
+| 20 | Siege Lines | Gauntlet | King. Income | Reinforce, Fortify | 40 |
+| 21 | Forest Warden | Boss (best of 3) | King. Income. A new enemy pawn every 5 turns | Reinforce, Fortify | 50 |
+| 22 | The Queen | Recon | King. Income | Reinforce, Fortify | 30 |
+| 23 | Mountains | Skirmish | King. Income | Reinforce, Fortify | 36 |
+| 24 | Domination | Pressure | King, or hold 60% of the land. Income | Reinforce, Fortify | 40 |
+| 25 | Siege of the Pass | Objective | King, and survive 10 turns. Income | Reinforce, Fortify, Airstrike | 16 |
+| 26 | Glacier Run | Elite | King, or hold 60% of the land. Income. The enemy uses powers | Reinforce, Fortify, Airstrike, Mobilize | 50 |
+| 27 | Mountain Pass | Gauntlet | King, or hold 60% of the land. Income. The enemy uses powers | Reinforce, Fortify, Airstrike, Mobilize | 50 |
+| 28 | Mountain King | Boss (best of 3) | King, or hold 60% of the land. Income. The enemy uses powers. A new enemy pawn every 6 turns | Reinforce, Fortify, Airstrike, Mobilize | 60 |
+| 29 | Artillery Drill | Recon | King | Reinforce, Fortify, Airstrike, Mobilize | 30 |
+| 30 | Gun Line | Skirmish | King, or hold 60% of the land. Income | Reinforce, Fortify, Airstrike, Mobilize | 36 |
+| 31 | The Regions | Pressure | King, or hold 60% of the land. Income. Regions | Reinforce, Fortify, Airstrike, Mobilize | 50 |
+| 32 | Steppe Siege | Objective | King, or hold both cities for 6 turns in a row. Income | Reinforce, Fortify, Airstrike, Mobilize | 40 |
+| 33 | Blitz | Elite | King, or hold 60% of the land. Income. The enemy uses powers. Regions | Reinforce, Fortify, Airstrike, Mobilize, Blitz | 55 |
+| 34 | The Invaders | Gauntlet | King, or hold 60% of the land. Income. The enemy uses powers | All six | 55 |
+| 35 | Continental War | Boss (best of 3) | King, or hold 60% of the land. Income. The enemy uses powers. Regions. A new enemy pawn every 6 turns | All six | 60 |
+| 36 | The Walls | Recon | King, or hold 60% of the land. Income | All six | 36 |
+| 37 | Wall Breakers | Skirmish | King, or hold 60% of the land. Income | All six | 50 |
+| 38 | Fog Drill | Pressure | King, or hold 60% of the land. Income. Fog | All six | 36 |
+| 39 | Militia Town | Objective | King, or hold both cities for 6 turns in a row. Income | All six | 45 |
+| 40 | Fog and Walls | Elite | King, or hold 60% of the land. Income. The enemy uses powers. Fog | All six | 55 |
+| 41 | Street Fight | Gauntlet | King, or hold 60% of the land. Income. The enemy uses powers. Fog | All six | 55 |
+| 42 | Iron City | Boss (best of 3) | King, or hold 60% of the land. Income. The enemy uses powers. Fog. A new enemy pawn every 7 turns | All six | 60 |
+| 43 | Fleet Drill | Recon | King | All six | 30 |
+| 44 | Shore Battery | Skirmish | King | All six | 40 |
+| 45 | First Port | Pressure | King, or hold 60% of the land. Income. Ports | All six | 40 |
+| 46 | Landing Craft | Objective | King | All six | 40 |
+| 47 | Beachhead | Elite | King, or hold all 4 ports for 6 turns in a row. Income | All six | 45 |
+| 48 | Naval Gauntlet | Gauntlet | King, or hold 60% of the land. Income | All six | 55 |
+| 49 | D-Day | Boss (best of 3) | King, or hold 60% of the land. Income. The enemy uses powers. A new enemy pawn every 6 turns | All six | 60 |
+| 50 | Island Hop | Recon | King, or hold 60% of the land. Income | All six | 45 |
+| 51 | The Islet | Skirmish | King, or hold the one city for 5 turns in a row. Income | All six | 40 |
+| 52 | Sea Lanes | Pressure | King, or hold 60% of the land. Income | All six | 55 |
+| 53 | Supply Line | Objective | King, or hold all 4 ports for 6 turns in a row. Income | All six | 55 |
+| 54 | Fleet Action | Elite | King, or hold 60% of the land. Income | All six | 55 |
+| 55 | Typhoon | Gauntlet | King, or hold 60% of the land. Income. The enemy uses powers. Fog | All six | 50 |
+| 56 | The Archipelago | Boss (best of 3) | King, or hold 60% of the land. Income. The enemy uses powers. A new enemy pawn every 6 turns | All six | 60 |
+| 57 | Thin Ice | Recon | King | All six | 20 |
+| 58 | Cold Crossing | Skirmish | King, or hold 60% of the land. Income | All six | 40 |
+| 59 | Icebreaker | Pressure | King | All six | 40 |
+| 60 | Frozen Port | Objective | King, or hold all 4 ports for 6 turns in a row. Income | All six | 45 |
+| 61 | Floe Hunter | Elite | King, or hold 60% of the land. Income | All six | 55 |
+| 62 | Whiteout | Gauntlet | King, or hold 60% of the land. Income. The enemy uses powers. Fog | All six | 45 |
+| 63 | Frozen Strait | Boss (best of 3) | King, or hold 60% of the land. Income. The enemy uses powers. A new enemy pawn every 7 turns | All six | 60 |
+| 64 | Jet Drill | Recon | King | All six | 30 |
+| 65 | Air Raid | Skirmish | King, or hold 60% of the land. Income | All six | 40 |
+| 66 | Over the Wall | Pressure | King | All six | 40 |
+| 67 | Air Base | Objective | King, or survive 8 turns with your King alive | All six | 14 |
+| 68 | Fighter Wing | Elite | King, or hold 60% of the land. Income | All six | 55 |
+| 69 | Jet Peaks | Gauntlet | King, or hold 60% of the land. Income. The enemy uses powers | All six | 55 |
+| 70 | Skyfield | Boss (best of 3) | King, or hold 60% of the land. Income. The enemy uses powers. A new enemy pawn every 6 turns | All six | 60 |
+| 71 | Cloud Bank | Recon | King, or hold 60% of the land. Income | All six | 40 |
+| 72 | Cloud Wall | Skirmish | King, or hold 60% of the land. Income | All six | 40 |
+| 73 | Storm Front | Pressure | King, or hold 60% of the land. Income | All six | 55 |
+| 74 | Eye of the Storm | Objective | King, or hold the one city for 6 turns in a row. Income | All six | 40 |
+| 75 | Cloud Hunters | Elite | King, or hold 60% of the land. Income | All six | 55 |
+| 76 | Thunderhead | Gauntlet | King, or hold 60% of the land. Income. The enemy uses powers. Fog | All six | 55 |
+| 77 | Storm Belt | Boss (best of 3) | King, or hold 60% of the land. Income. The enemy uses powers. A new enemy pawn every 6 turns | All six | 60 |
+| 78 | Radar | Recon | King | All six | 40 |
+| 79 | Anti-Air Belt | Skirmish | King, or hold 60% of the land. Income | All six | 55 |
+| 80 | Tower Raid | Pressure | King, or hold 60% of the land. Income | All six | 55 |
+| 81 | Hold the Towers | Objective | King, or hold all four towers for 6 turns in a row. Income | All six | 55 |
+| 82 | Air Supremacy | Elite | King, or hold 60% of the land. Income. The enemy uses powers | All six | 55 |
+| 83 | Fogbound Radar | Gauntlet | King, or hold 60% of the land. Income. The enemy uses powers. Fog | All six | 55 |
+| 84 | Eagle's Nest | Boss (best of 3) | King, or hold 60% of the land. Income. The enemy uses powers. A new enemy pawn every 7 turns | All six | 60 |
+
+Missions 1 to 7 use pawns only, and have no King. Mission 11 has no King either. Every other mission has a King.
+
+### What is new in missions 29 to 42
+
+- **29:** Artillery. This mission has no income.
+- **30:** Pawns promote to a Rook.
+- **31:** Regions and the pawn double step. Pawns promote to a Queen from here on.
+- **33:** Blitz is on sale. Regions return.
+- **34:** Annex is on sale.
+- **36:** Walls (`#`).
+- **37:** A wall with two gates.
+- **38:** Fog of war.
+- **39:** Neutral militia (`m`).
+- **40 and 41:** Fog, walls and enemy powers together.
+- **42:** The last boss. Walls, fog, militia, enemy powers and a new enemy pawn every 7 turns.
+
+### What is new in missions 43 to 63
+
+- **43:** Fleets (`f`) and sea (`~`). A Fleet slides over sea in straight lines: up, down, left or right. A slide stops before any piece. A slide cannot capture. A Fleet shoots a piece 1 or 2 squares away in any of the 8 directions, and it stays where it is. Nothing between the Fleet and the target blocks the shot. Fleets can also shoot on land.
+- **44:** Shore guns. Artillery covers a narrow channel. No new piece.
+- **45:** Ports (`P`). A port is land. A Fleet or Barge can slide into an empty port and stop there. A land piece can walk onto a port too. A port you own pays 2 coins a turn. The hold objective counts ports as well as cities.
+- **46:** Barges (`g`). A Barge slides like a Fleet. It also steps one square onto land in any of the 8 directions, and it captures an enemy there. It cannot shoot. A Fleet can shoot a Barge.
+- **47:** Hold all four ports for 6 turns in a row.
+- **48:** Two Fleets each.
+- **49:** The first boss with ships. Enemy powers, reinforcements every 6 turns.
+- **50 to 54:** Islands, ports, Fleets and Barges. No new piece and no new rule. Mission 51 has one city. Mission 53 has four ports and a 6-turn hold.
+- **55:** Fog at sea. Enemy ships and pieces more than 2 squares from yours are hidden. Enemy powers.
+- **56:** Boss. Reinforcements every 6 turns.
+- **57:** Ice (digits `1` to `9`). Ice is land until its crack turn. Then it turns to sea. See below.
+- **58 to 61:** More ice. Mission 58 cracks the outer ice first, on turns 2, 4 and 6. Mission 60 has four ports across the ice. Mission 61 has a small floe that cracks on turns 4 and 8.
+- **62:** Fog and ice together. Enemy powers.
+- **63:** Boss. The whole sea campaign. Reinforcements every 7 turns.
+
+#### Ice
+
+A digit on the map is ice. The digit `d` makes the square land until turn `2 × d` starts. Then the square turns to sea and loses its owner. For example, a `3` cracks when turn 6 starts.
+
+- The square shows the number of turns left. A `3` shows `5` on turn 1.
+- A piece on the square when it cracks drowns. Fleets, Barges and Jets float.
+- Your pieces that drown count toward your piece-loss star.
+- Undo also reverses a crack that happened after your last move.
+
+### What is new in missions 64 to 84
+
+- **64:** Jets (`j` and `J`). A Jet flies 1 to 3 squares in any of the 8 directions, over anything. See Jets below. This mission has no income.
+- **65:** Two Jets each. Jets never claim land. Only ground pieces do.
+- **66:** A wall across the board. Jets and Knights cross it. Nothing can land on it. This mission has no income.
+- **67:** Survive. The enemy has three Jets against your two. Last 8 turns with your King alive, or capture the enemy King. This mission has no income.
+- **68:** Full armies with two Jets on each side. Promotion to a Queen and double step.
+- **69:** Mountains. Jets fly over them. Enemy powers, and the enemy starts with 30 coins.
+- **70:** Boss. Enemy powers, and a new enemy pawn every 6 turns.
+- **71:** Clouds (`c`). Ground pieces walk on clouds. A Jet cannot land on a cloud or fly through one.
+- **72:** A band of cloud across the board with one open square. Jets can cross only through the gap.
+- **73:** Clouds on the flanks. The centre is open sky. Promotion to a Queen and double step.
+- **74:** One city, ringed by cloud. Jets cannot reach it. Own it for 6 turns in a row.
+- **75:** Knights and Jets on both sides. A Knight can land on a cloud. A Jet cannot.
+- **76:** Fog, clouds and walls, with enemy powers. Fog hides enemy pieces more than 2 squares from yours.
+- **77:** Boss. Clouds in the centre and four cities. Enemy powers, and a new enemy pawn every 6 turns.
+- **78:** Radar towers (`T`). A Jet cannot land on or next to a tower that the other side owns. This mission has no income.
+- **79:** Two towers each. Each side starts with three owned rows.
+- **80:** Four towers in no-man's land. None are owned at the start.
+- **81:** Hold all four towers for 6 turns in a row.
+- **82:** Clouds and towers, with enemy powers.
+- **83:** Fog and towers, with enemy powers.
+- **84:** Boss. Four towers, four cities, a cloud bank in the centre, enemy powers, and a new enemy pawn every 7 turns.
+
+## Missions 85 to 100
+
+Missions 85 to 100 use the rules in the sections above, plus the extra armies in the next section. Every mission from 85 to 100 has a King, income, all six powers, the double step, and promotion to a Queen.
+
+| Mission | Name | Role | Objective | Powers on sale | Turn limit |
+|---|---|---|---|---|---|
+| 85 | The Third Crown | Recon | King. Income | All six | 30 |
+| 86 | Crossfire | Skirmish | King. Income | All six | 35 |
+| 87 | No Man's Land | Pressure | King. Income | All six | 40 |
+| 88 | Let Them Bleed | Objective | Survive 10 turns, or both hostile Kings. Income | All six | 16 |
+| 89 | Two Crowns Fall | Elite | Both hostile Kings. Income | All six | 45 |
+| 90 | Fog of Three | Gauntlet | Both hostile Kings. Income. The enemy uses powers. Fog | All six | 50 |
+| 91 | Three Crowns | Boss (best of 3) | Both hostile Kings, or hold 50% of the land. Income. The enemy uses powers. A new enemy pawn every 7 turns | All six | 60 |
+| 92 | The Fourth Banner | Recon | King. Income | All six | 30 |
+| 93 | An Ally | Skirmish | King. Income | All six | 30 |
+| 94 | The Crossroads | Pressure | King, or hold 50% of the land. Income | All six | 40 |
+| 95 | Hold the Crossroads | Objective | Hold all 4 cities for 5 turns in a row, or the enemy King. Income | All six | 40 |
+| 96 | Two Against Two | Elite | Both hostile Kings. Income | All six | 45 |
+| 97 | Fog of Four | Gauntlet | Both hostile Kings. Income. The enemy uses powers. Fog | All six | 50 |
+| 98 | Four Corners | Boss (best of 3) | All three hostile Kings, or hold 45% of the land. Income. The enemy uses powers. A new enemy pawn every 7 turns | All six | 60 |
+| 99 | Joint Chiefs | War (one game) | Both hostile Kings, or hold 55% of the land. Income. The enemy uses powers | All six | 60 |
+| 100 | Superpower | Boss (best of 3) | All three hostile Kings, or hold 45% of the land. Income. The enemy uses powers. A new enemy pawn every 6 turns | All six | 70 |
+
+"Hostile King" means the King of an army that is not on your team. See Extra armies.
+
+### What is new in missions 85 to 100
+
+- **85:** Violet, a third army, with two Knights. Violet has no King.
+- **86:** Violet has a Bishop, a Knight and two Rooks.
+- **87:** A mountain splits the middle of the board. Violet has a Queen, a Bishop, two Knights and two Rooks.
+- **88:** Violet has a King, a Queen, two Rooks and two Bishops. Survive 10 turns, or take both hostile Kings.
+- **89:** Violet has a King. You must take the enemy King and the violet King.
+- **90:** Fog with two squares of sight. Violet has a King. The enemy starts with 40 coins.
+- **91:** Boss. Four cities and a mountain in the middle. Violet has a King, a Queen, two Rooks and two Knights.
+- **92:** Violet on the left and orange on the right, each with one Knight and no King.
+- **93:** The first ally. Violet is teal, and it fights for you. Teal pieces never take yours, and you cannot move them. Orange is against everyone.
+- **94:** Four armies and no allies. Violet and orange each have a Rook, a Knight and a Bishop.
+- **95:** Four cities in the centre. Hold all four for 5 turns in a row.
+- **96:** Two against two. Teal is your ally, and orange is with the enemy. Take the enemy King and the orange King. Losing your ally's King does not lose the game.
+- **97:** Two against two in the fog.
+- **98:** Boss, free for all. Three hostile Kings. The enemy starts with 55 coins.
+- **99:** A war level, one game, two against two. Jets, towers, clouds and cities. Teal and orange both have a Jet.
+- **100:** The final boss, free for all. Three hostile Kings, Jets, towers, clouds and cities. Best of 3.
+
+## Objectives
+
+A mission can have more than one way to win. The first condition that becomes true decides the game.
+
+- **King.** Capture the enemy King to win. If your King is captured, you lose. Artillery can capture a King by shooting it. A Jet can capture a King by landing on it. With extra armies, every hostile King must fall. Your ally's King does not count, and losing it does not lose the game.
+- **Flag.** Get one of your pawns to the top row to win. If an enemy pawn reaches the bottom row, the enemy wins. If you capture every enemy pawn, you win. If you lose every pawn, you lose. Only missions 1 to 7 use the flag objective. On flag missions, the enemy has only pawns.
+- **Dom.** Hold the set share of the land. Mountains, walls and sea do not count. Cities, ports, radar towers and clouds count as land. Ice counts as land until it cracks. Missions 24, 26 to 28, 30, 31, 33 to 38, 40 to 42, 45, 48 to 50, 52, 54 to 56, 58, 61 to 63, 65, 68, 69, 70, 71, 72, 73, 75, 76, 77, 79, 80, 82, 83 and 84 use 60%. Missions 91 and 94 use 50%. Missions 98 and 100 use 45%. Mission 99 uses 55%. Your team's land counts, so your ally's land counts for you. A dominance win needs at least the set share. Any other team that reaches the share wins for its side.
+- **Survive N.** Keep the game going until N full turns have passed. Mission 4 uses 8. Mission 25 uses 10. Mission 67 uses 8. Mission 88 uses 10. You still lose if an enemy pawn reaches the bottom row on a flag mission. On a King mission, your King must still be alive when the turns run out.
+- **Hold N.** Own every city, every port and every radar tower at the end of N turns in a row. The count resets if you lose one. Mission 13 has four cities and uses 5 turns. Mission 18 has two cities and uses 5 turns. Missions 32 and 39 have two cities each and use 6 turns. Missions 47, 53 and 60 have four ports each and use 6 turns. Mission 51 has one city and uses 5 turns. Mission 74 has one city and uses 6 turns. Mission 81 has four towers and uses 6 turns. Mission 95 has four cities and uses 5 turns. A hold count uses only squares you own. Your ally's cities do not count.
+- **Escort.** Your Rook must reach the top row. If it is captured, you lose. Mission 11 uses this objective.
+
+When the turn limit passes, the side with more land wins. A tie goes to the enemy. With extra armies, your team wins at the limit only with strictly more land than every other team. Two objectives are the exception. In a hold mission or an escort mission, you lose at the turn limit, even if you hold more land. Missions 11, 13, 18, 32, 39, 47, 51, 53, 60, 74, 81 and 95 are affected.
+
+## Waves
+
+A wave model adds enemy pawns during a mission. It is set by the `waves` field in `data.js`, with `every` (turns between waves) and `n` (pawns per wave). The enemy's first wave comes on turn `every + 1`. After that, a wave comes every `every` turns.
+
+Each wave places `n` new enemy pawns on empty land in the enemy's back row. If the back row is full, it uses the next row down, up to the middle of the board. Waves skip radar tower squares (`T`), so a wave pawn never stands on a tower and cannot flip one.
+
+Waves appear on the fifteen boss missions: 7 (every 4 turns), 14 (every 5), 21 (every 5), 28 (every 6), 35 (every 6), 42 (every 7), 49 (every 6), 56 (every 6), 63 (every 7), 70 (every 6), 77 (every 6), 84 (every 7), 91 (every 7), 98 (every 7) and 100 (every 6). Mission 99 is not a boss, so it has no waves.
+
+## Best of 3
+
+Only boss missions (7, 14, 21, 28, 35, 42, 49, 56, 63, 70, 77, 84, 91, 98 and 100) are best of 3. The other missions are one game. Mission 99 is one game.
+
+- In a best-of-3 mission, you need 2 wins to clear it. Two losses end the series. Then you start the mission again.
+- In a one-game mission, one loss means the mission failed. You start it again.
+- The mission map does not draw the series score. It is in the boss badge's accessible label. See The mission map.
+
+## Powers
+
+You can use one power per turn. A power does not use up your move. You can keep up to 3 of each power.
+
+| Power | Cost | First mission | Effect |
+|---|---|---|---|
+| Reinforce | 25 | 17 | Place a new pawn on an empty square you own. The pawn cannot go on the top row. |
+| Fortify | 20 | 18 | Shield one of your pieces. The shield lasts until the enemy's turn ends. A shielded piece cannot be captured or shot. |
+| Airstrike | 45 | 25 | Destroy any enemy piece except the King. From mission 85, only hostile pieces are targets, so your ally's pieces are never targeted. Shielded pieces cannot be targeted. Neutral militia cannot be targeted. |
+| Mobilize | 40 | 26 | Raise one of your pawns, knights, bishops or rooks by one rank. Pawn to Knight, Knight to Bishop, Bishop to Rook, Rook to Queen. |
+| Blitz | 35 | 33 | Take two moves this turn. The move after you use Blitz does not end your turn. The second move does. |
+| Annex | 50 | 34 | Convert an enemy piece, except the King or Queen, that stands on your land. Shielded pieces cannot be targeted. Neutral militia cannot be targeted. A ship on open sea cannot be annexed, because sea is never owned. A ship on a port can be. Only hostile pieces can be annexed, so your ally's pieces cannot be. |
+
+Each mission lists the powers it sells. A power that a mission does not list is locked there. The Armory shows locked powers with the mission where they unlock.
+
+## Enemy powers
+
+A mission with `enemyPowers` lets the enemy spend coins on two powers. Missions 26 to 28, 33 to 35, 40 to 42, 49, 55, 56, 62, 63, 69, 70, 76, 77, 82, 83, 84, 90, 91, 97, 98, 99 and 100 have it. The enemy does not use Fortify, Mobilize, Blitz or Annex. Only the main enemy (side 2) uses enemy powers. Violet, orange and teal do not. Enemy powers only hit your pieces.
+
+- **Airstrike.** When the enemy has 45 coins, it fires with a 55% chance each turn. It destroys your most valuable piece that is not the King and not shielded. The candidates are Jets, Knights, Bishops, Rooks, Queens and Artillery. Pawns, Fleets and Barges are never chosen. Your King is never chosen. Each piece lost this way counts towards your piece-loss star.
+- **Reinforce.** When the enemy has 25 coins, it places a pawn with a 50% chance each turn. It picks an empty square it owns, not on the bottom row. If it has fired an Airstrike that turn, it does not also Reinforce.
+
+The enemy starts with the coins set by `ewallet`. On income missions, it also earns income each turn, by the same formula as yours.
+
+## The Armory
+
+The Armory opens when a mission has at least one power on sale. Missions 17 to 100 have one.
+
+The Armory button stays locked until you have 50 coins at least once in the mission. Once it opens, it stays open for that mission. You can only open it on your own turn.
+
+The Armory also sells **Sidestep Orders** for 30 coins. It appears in every Armory. Once you own it, a pawn that has no empty land straight ahead can step sideways onto empty land. It is permanent. Only your pawns get it. It is kept when you win a game, and reset progress clears it.
+
+## Undo and Hint
+
+**Undo** takes back your last move or power. It also takes back the enemy's reply that followed it. It restores the board, your coins, your powers, the turn number, the hold streak and the ice. Undo works only on your turn. It is off while a tip is showing.
+
+**Hint** searches your move and the enemy's reply, then shows one of your moves. It uses the full board, including hidden pieces. See Fog of war.
+
+## Coins and stars
+
+**Coins** are spent in the Armory. You earn them in three ways:
+
+- **Captures.** A captured piece pays: pawn 5, knight 10, bishop 10, rook 15, queen 25, artillery 12, fleet 12, barge 8, Jet 12. The King pays nothing. Captured violet and orange pieces pay the same as enemy pieces. A neutral militia pawn pays 5, like a pawn.
+- **Land.** You earn land coins only when your move makes the square yours. A neutral square pays 2. An enemy square pays 3. From mission 85, a square of any hostile army pays 3. Stepping onto your ally's land pays nothing, because it does not change hands. A square you already own pays nothing. A Jet earns nothing for landing, because a Jet never claims land. A shot earns no land coins either.
+- **Income.** Income is set per mission by the `income` field. It is on in every mission from 10 onward, except 11, 29, 43, 44, 46, 57, 59, 64, 66, 67 and 78. Income starts at turn 2. You get 2 coins for each city you hold, 2 coins for each port you hold, plus 1 coin for every 8 squares of land you own, rounded down. You also get the bonus for each region you hold. Radar towers pay nothing. Only you and the main enemy earn income. Violet, orange and teal earn none. See Regions.
+
+Each mission has a **grant**. If you have fewer coins than the grant when you start, the game raises your coins to the grant. The grant is set in `data.js`.
+
+**Stars** rate a cleared mission. You get one star for a win. You get a second star if you win within the mission's turn bonus. You get a third star if you lose no more than the mission's piece bonus. The stars you keep are the best from the games in the series.
+
+On a win, you get:
+
+- your coins from captures and land,
+- the mission award, which is `40 + 3 × the mission number`,
+- 15 coins if you won within the turn bonus,
+- 15 coins if you lost no more than the piece bonus,
+- 30 coins if you cleared the mission.
+
+Coins from a lost game are not kept. Armory purchases from a lost game are not kept either.
+
+## Regions
+
+Some missions split the land into regions. Missions 31, 33 and 35 use three regions:
+
+- Northmark, 2 coins: rows 0 to 2.
+- Heartland, 4 coins: rows 3 and 4.
+- Southreach, 2 coins: rows 5 to 7.
+
+Own at least 80% of a region's land squares to earn its bonus every turn. Tap a region chip under the land bar to show that region on the board.
+
+## Fog of war
+
+A mission with `fog` hides enemy pieces. Missions 38, 40, 41, 42, 55, 62, 76, 83, 90 and 97 use `fog: 2`.
+
+An enemy piece is hidden when it is more than 2 squares from every piece on your team. Your team is you, and your ally if you have one. Any hostile army counts as the enemy here. Distance counts diagonals as one square. A hidden piece is not drawn. Tapping its square does not select it.
+
+Two things still show hidden pieces:
+
+- A capture ring. When one of your pieces can capture a hidden piece, the square shows a red ring.
+- Hint. It uses the full board, so it can point at a hidden piece.
+
+Threats does not use the full board. It marks your pieces that an enemy can capture next turn, but it counts only enemy pieces you can see. A hidden enemy piece does not mark your piece.
+
+The enemy computer is not blinded. It plays with full knowledge of the board.
+
+## Extra armies
+
+From mission 85, the board can hold two more armies besides you and the main enemy.
+
+- **Violet** is side 4. Its pieces have codes starting at 40. If violet is your ally, it is teal.
+- **Orange** is side 5. Its pieces have codes starting at 50.
+
+Both armies have no pawns. They have no income and no powers. In the level data, violet and orange pieces use the lower-case letters `n`, `b`, `r`, `q`, `k`, `a`, `j`, `f` and `g`.
+
+### Teams
+
+Armies on one team never capture each other, and they never take each other's land. Team 1 is you. Without a `teams` setting, every army is its own team, so every pair is a rival.
+
+- `teams: { 4: 1 }` puts violet on your team. Violet is teal. Mission 93 uses this.
+- `teams: { 4: 1, 5: 2 }` makes it two against two. Violet is on your team. Orange is on the main enemy's team. Missions 96, 97 and 99 use this.
+
+### Turn order
+
+After your move, each computer army moves in this order: the main enemy (side 2), then side 4, then side 5. An army with no pieces left is skipped. An army with no legal move passes. You cannot move violet, orange or teal. You can select only your own pieces.
+
+The brief of mission 93 says teal moves right after you. The turn order above is the one the code uses. Teal moves after the main enemy.
+
+### Win rules
+
+- On King missions, every hostile King must fall. Your ally's King does not count. If your King falls, you lose.
+- At the turn limit, your team wins only with strictly more land than every other team. A tie goes to the enemy.
+- A domination win needs your team to hold the set share of the land.
+
+### Land and objectives
+
+- Your ally's land counts as your team's land for the turn limit and for domination.
+- Walking onto your ally's land does not take it.
+- A hold count uses only squares you own. Your ally's cities do not count.
+- Only you and the main enemy earn income.
+
+### Powers and fog
+
+- Your Airstrike and Annex target only hostile pieces. Your ally's pieces are never targets.
+- Enemy powers, when a mission has them, hit only your pieces.
+- Fog works from your whole team. Your ally's pieces show hidden enemies too.
+
+### Engine helpers
+
+These functions are in `engine.js`. The browser loads them as globals. The tests load them the same way.
+
+- `hostile(st, a, b)`: true when sides `a` and `b` are enemies. The militia (side 3) is an enemy of everyone. A side is never hostile to itself.
+- `isFoe(st, s)`: true when side `s` is a hostile army from your point of view.
+- `aiSides(st)`: the computer armies that still have pieces, in turn order. For example `[2, 4, 5]`.
+- `view(st, side)`: returns `{ st, side }`. The copy has two sides. The team of `side` is one side, and every other army (except the militia) is the other side. The board you pass in does not change.
+- `aiMove(st, side, depth, noise)`: returns one move for `side`, or `null` when it has none. It does not change `st`. On a level without extra armies, it calls `search` directly.
+- `landByTeam(st)`: returns an object that maps each team number to the number of land squares that team owns.
+- `landLead(st)`: true when your team holds strictly more land than every other team.
+- `search(st, side, depth, noise, only)`: the same search as before, with an optional fifth argument. `only` is an object keyed by square index. When it is given, only the pieces on those squares can move at the root. `aiMove` uses it.
+
+Each computer army plans against the others as one opponent. `view` merges the armies into two sides, so the search never sees more than two.
+
+## Saving progress
+
+Progress saves in your browser's `localStorage`, under the key `chessrisk.superpower.v2`. The save holds your username, country, avatar, coins, powers, Sidestep Orders, stars and the series score for each mission. Powers and Sidestep Orders are saved when you win a game. A save belongs to one browser and one address. `http://localhost:8765` and `http://localhost:8766` have separate saves.
+
+**Reset progress** clears stars, coins, powers, Sidestep Orders and series scores. It keeps your username, country, avatar and sound setting.
+
+### Migration from v1
+
+If there is no `chessrisk.superpower.v2` save but there is a `chessrisk.superpower.v1` save, the game migrates the v1 data once. The migration runs on load and writes the v2 save at once. The v1 save is not changed or deleted.
+
+The v1 save had 12 missions in six tiers of two. The migration uses only the first four tiers:
+
+- If the second mission of a tier was cleared, all seven missions of the new confrontation get that star rating.
+- If only the first mission of a tier was cleared, the first three missions of the new confrontation get that star rating.
+
+The v1 tiers 5 and 6 are not migrated. Series scores are not migrated.
+
+## Tests
+
+The tests need Node. The repo does not state a version. The test file uses only built-in modules (`fs`, `path`, `vm`), so you do not run `npm install`.
+
+From `C:\Brian-HQ\Projects-Brian\ChessRisk`, run:
+
+```
+node tests/levels.test.js
+```
+
+The tests load `superpower/engine.js` and `superpower/data.js`. They check:
+
+- **Campaign.** Fifteen act entries: 14 confrontations and the finale. Levels 1 to 100 are built, and every act is playable. Level numbers run in order. Each level sits in its act and slot. The two finale levels set their own role.
+- **Each level.** Map and pieces are the same size. Map and piece characters are valid. Map characters include `c` and `T`. Piece characters include `j` and `J`. The board is between 4 by 4 and 12 by 8. Only Fleets and Barges stand on sea at the start. No Fleet starts on land. No Jet starts on a cloud. Each side has one King, and each extra army has at most one. Extra-army pieces use lower-case letters from `nbrqkajfg`, and they have no pawns. Flag, escort and hold rules have the pieces or squares they need. Neither side is decided at the start. Both sides have a legal first move. No side has a free capture of a Knight or better on move 1. Every power named is a real power. The briefing has its text. The grant covers the cheapest power the level sells. Tutorial steps match the board.
+- **Teaching order.** Rook at level 8, Knight 15, Bishop 16, Queen 22, Fleet 43, Barge 46 and Jet 64. No piece appears before its level. Each power appears at its unlock level. No level adds more than one power. No power drops after level 17.
+- **Difficulty.** In each confrontation, the recon enemy is no sharper than the pressure enemy. The boss has waves or enemy powers. Non-boss levels have no waves. Average enemy sharpness rises from confrontation to confrontation across all fourteen.
+- **Objectives and rules.** Survive, hold (cities, ports and towers), escort, the turn limit, waves (including the fallback row on level 42, and skipping radar towers), neutral militia, walls, ports (docking, port income and the hold count), Barges (sliding, one step onto land, no shots, capture on shore), and ice (cracking on time, drowning, Fleets, Barges and Jets floating, and an enemy King that drowns).
+- **Scripted walkthroughs.** Three walkthroughs, for levels 43, 46 and 64, check that the rules connect up.
+- **Phase 4 block (Jets, clouds and towers).** The block checks these:
+  - the Jet's type and code,
+  - a Jet's range of three squares, and that it does not fly four,
+  - flight on a diagonal, and flight over a row of pawns,
+  - flight over a wall (`#`) on level 66, and that it never lands on that wall,
+  - a Jet captures where it lands,
+  - a Jet claims no land,
+  - a Jet never lands on a wall,
+  - a cloud stops a Jet's landing and its flight, and an open gap lets it through,
+  - a Knight can land on a cloud,
+  - a city ringed by cloud cannot be reached by a Jet,
+  - a Jet cannot land on or next to an enemy tower, and it can still fly over those squares,
+  - a tower you own closes the squares to the enemy's Jets, but a tower nobody owns closes nothing,
+  - a pawn on foot takes a tower and owns it,
+  - a radar tower counts for the hold objective,
+  - a three-flight walkthrough on level 64,
+  - the enemy search returns a legal move on a Jet level,
+  - clouds appear only from level 71, towers only from level 78, and each Jet level starts with a Jet for each side.
+
+- **Phase 5 block (extra armies, teams and the finale).** The block checks these:
+  - the team tables of levels 85, 93 and 96, and that a two-army level has no extra-army flag,
+  - `hostile` and `isFoe`, with an ally, a rival and the militia,
+  - that no army generates a capture of a team-mate, over 120 random plies on levels 93 and 96,
+  - `view`: the two-side copy, and that it does not change the real state,
+  - `aiMove` returns a legal move for every computer army on levels 85 to 100, and `aiSides` lists them,
+  - the enemy King leaves a Knight's attack when it can (level 85),
+  - the King rules on levels 89 and 96: every hostile King must fall, and an ally's King does not count,
+  - `landLead` and `landByTeam`, including an ally's land,
+  - a violet move claims free land, and an ally walking over your land does not take it,
+  - the armies in the data are on the board, and extra armies own land and have no pawns,
+  - a computer-against-computer game finishes on every level from 85 to 100.
+
+The Phase 5 block has five `CONTROL` lines. The full run of the test file printed `1960 of 1960 checks passed` in the last run.
+
+Each objective check has a negative control. A `CONTROL` line passes when the check rejects a wrong value.
+
+They do not check fog, regions, Fortify, Mobilize, Blitz, Annex, Sidestep Orders or the Artillery move rules. Fleet shots are checked only in the level 43 walkthrough. The fog rules for Jets are not checked. The tests do not load `ui.js`. So the turn loop, the land meter, the colours, the mini board, an ally's sight in the fog, and Hint are not tested.
+
+Each check prints one line, starting `PASS` or `FAIL`. A failed check prints the reason after `<-`. The last line gives the count, for example `N of M checks passed`. If a check fails, the last line also says how many failed. The process exits with code 1 if any check fails.
+
+A `CONTROL` line is a negative control. It passes when the check rejects a deliberately wrong value. A `FAIL CONTROL` line means that check no longer rejects the wrong value.
+
+### Simulation
+
+The `--sim` option plays a depth-2 player against each mission's enemy. The default is 8 games per mission. Set `GAMES` to change it. Set `FROM` to start at one mission number. Each run plays every mission from `FROM` to the last built mission.
+
+In PowerShell:
+
+```
+cd C:\Brian-HQ\Projects-Brian\ChessRisk
+$env:GAMES = "20"
+node tests/levels.test.js --sim
+```
+
+To run only the air levels, with four games each, set `FROM` too:
+
+```
+cd C:\Brian-HQ\Projects-Brian\ChessRisk
+$env:FROM = "64"
+$env:GAMES = "4"
+node tests/levels.test.js --sim
+```
+
+In a POSIX shell, from the same folder:
+
+```
+GAMES=20 node tests/levels.test.js --sim
+FROM=64 GAMES=4 node tests/levels.test.js --sim
+```
+
+Each `SIM` line shows the mission number, name, role, win rate and average turns. Look for rows at 0% or 100%. They can mean a mission is too hard or too easy.
+
+The simulation player searches two plies: its own move and the enemy's reply. It cannot plan a sea crossing or an air route that takes several moves. So many sea levels and land-goal levels read 0% there. A tie at the turn limit goes to the enemy, which also lowers the land-goal rows. Read those rows as a limit of the simulation, not as proof the level cannot be won.
+
+The simulation does not model powers, income, enemy powers or fog. Missions 17 and up read easier in the simulation than they play. Waves and ice are modelled. On levels 85 to 100, the simulation moves only you and the main enemy. Violet, orange and teal never move in it, so those rows do not test the extra armies.
+
+The search behind the simulation and the Hint has no Jet-specific code. It gets Jet moves from the same move generator as every other piece, and it scores a Jet with the same value as any other piece (340). It does not know that a Jet is a special case. Its moves are only as good as that generic search. With extra armies, the search sees two sides only. See `view` under Extra armies.
+
+Balance for levels 29 to 100 is untuned. Treat the simulation as a smoke test only. It shows that a level runs. It does not show that a level is fair.
+
+## Files
+
+- `index.html`: the page. It loads `engine.js`, then `data.js`, then `music.js`, then `ui.js`.
+- `music.js`: the soundtrack player. It plays cues cut from one Mozart track, "One King Standing". Cues: `title` (home, from the first note), `map`, `build` (mission start), `battle` (quiet, low-pass, no voice, loops under the game), `lift` (next mission), `win`, `lose`. `ui.js` calls `MUSIC.play(name)`. The sound switch also mutes the music. Browsers need one tap before sound can start.
+- `audio/`: `cq-a.mp3` is the track from 0 to 95 s. `cq-b.mp3` is the track from 149 to 208 s. The cue times in `music.js` are seconds inside these files. The full track is `../soundtrack/00-main.mp3`. To change a cue, edit its times in `CUES`.
+- `engine.js`: rules, territory, income, ports, ice, Jets, clouds, radar towers, teams and extra armies, win checks and the computer's search. It has no DOM code.
+- `data.js`: the 100 missions, all built, the powers, and the tutorial steps.
+- `ui.js`: screens, the mission map, the board, turns, the Armory, fog, coach marks, results, and the save.
+- `style.css`: the styles. The sky theme is `.th-sky` in the palette section. The cloud and tower markers are at the end of the file. The violet, orange and teal styles are just above the mission map styles, which are the last section, from `Mission map: the journey` to the end of the file.
+- `img/map/`: the 15 theatre backdrops for the mission map, `act01.webp` to `act15.webp`. See The mission map.
+- `../art/map/`: the art brief (`BRIEF.md`) and the source PNGs. This folder is not served. It sits outside the web root.
+- `sw.js`: the service worker. `ui.js` registers it. Its cache name is `cq-v17`, in the constant `V`. It precaches the game files and the 15 images in `img/map/`. Bump `V` when a file changes.
+- `manifest.webmanifest` and the icon files: home screen install.
+- `bg/`: one background image per theme name in `data.js` (meadow, desert, forest, alpine, steppe, world, sky).
+- `../tests/levels.test.js`: the tests.
+
+## Rules
+
+- No check or checkmate. Capture the King instead.
+- No castling and no en passant.
+- Pawns move one square forward and capture one square diagonally.
+- Pawns double-step from their starting row in missions 31 to 35, 37, 39 to 42, 48, 49, 52, 53, 54, 56, 61, 63, 68, 69, 70, 73, 75, 76, 77, 79, 80, 81, 82, 83, 84 and 85 to 100. Those missions set `dbl`.
+- Pawn promotion depends on the mission:
+  - Missions 1 to 7, 11, 29, 43 to 47, 50, 51, 55, 57 to 60, 62, 64, 65, 66, 67, 71, 72, 74 and 78: a pawn that reaches the far row stays a pawn.
+  - Missions 8 to 10, 12 to 14 and 30: a pawn becomes a Rook.
+  - Missions 15 to 28, 31 to 42, 48, 49, 52 to 54, 56, 61, 63, 68, 69, 70, 73, 75, 76, 77, 79 to 100: a pawn becomes a Queen.
+- Knights jump over any piece, mountain, wall or sea square. They cannot stop on a mountain, a wall or a sea square. A Knight can stop on a cloud.
+- Mountains and walls block every piece except Knights and Jets. Knights and Jets jump or fly over them. No piece can land on one. Neither can be claimed.
+- Sea blocks every piece except Fleets, Barges and Jets. Fleets and Barges sail on it. Jets fly over it and can land on it. Pawns, Knights, Bishops, Rooks, Queens, Kings and Artillery cannot enter sea.
+- Artillery moves one square like a King, onto empty land. It fires at an enemy piece exactly two squares away, in any of the eight directions. It does not move to fire. It fires over anything in between, including walls.
+- Fleets and Barges slide over sea in the four straight directions. A slide stops before any piece. A slide stops on the first empty port it reaches.
+- A Fleet shoots a piece 1 or 2 squares away in any of the eight directions. It does not move to shoot.
+- A Barge steps one square in any of the eight directions onto land, and captures an enemy there. A Barge cannot shoot.
+- A Fleet or Barge that ends a slide on an empty port claims the port.
+- Jets (`j` and `J`) fly up to 3 squares in any of the eight directions. A Jet flies over pieces, mountains and walls. A cloud stops the flight. A Jet lands on an empty square of land or sea. It captures an enemy piece on the square where it lands. It never lands on a mountain, a wall or a cloud. It never lands on or next to a radar tower owned by the other side. A Jet claims no land.
+- Clouds (`c`) are land for ground pieces. Pawns, Knights, Bishops, Rooks, Queens, Kings and Artillery walk on them and claim them. A Jet cannot land on a cloud or fly through one.
+- Radar towers (`T`) are land. A ground piece that steps on a tower owns it. A tower counts as a hold strongpoint. A tower pays no income.
+- A radar tower closes its own square and the eight squares around it to the other side's Jets, while its owner is the other side. A tower nobody owns closes nothing. Your own Jets are not affected by your own tower.
+- Neutral militia (`m`) never moves. Either side can capture it. It owns no land, and the flag and win counts ignore it. A square it stands on becomes yours when you capture it.
+- Each square you step on becomes yours, unless it is a mountain, wall or sea square. Ports are land, so they become yours. Ice is land until it cracks. A Jet never claims the square it lands on. Clouds and radar towers are land, so ground pieces claim them.
+- The enemy looks one or two moves ahead in the built missions.
+- From mission 85, the board can hold extra armies. Violet (side 4) and orange (side 5) have no pawns. See Extra armies.
+
+Knights, bishops, rooks and queens are added in these missions: rook in mission 8, knight in mission 15, bishop in mission 16, queen in mission 22. Artillery is added in mission 29. Walls are added in mission 36. Neutral militia is added in mission 39. Ports are added in mission 45. Fleets are added in mission 43. Barges are added in mission 46. Ice is added in mission 57. Jets are added in mission 64. Clouds are added in mission 71. Radar towers are added in mission 78.
+
+## Map and piece letters
+
+### Map characters
+
+| Character | What it is | Notes |
+|---|---|---|
+| `.` | Land | Can be claimed. |
+| `C` | City | Land. Pays its owner 2 coins a turn when the mission has income. Counts for hold objectives. |
+| `P` | Port | Land. A Fleet or Barge can end a slide here when the port is empty. Pays its owner 2 coins a turn when the mission has income. Counts for hold objectives. |
+| `T` | Radar tower | Land. Counts for hold objectives. Pays no income. Closes its square and the eight around it to the other side's Jets while the other side owns it. See Rules. |
+| `c` | Cloud | Land for ground pieces, so it can be claimed. Jets cannot land on it or fly through it. Knights can land on it. |
+| `^` | Mountain | Blocks every piece except Knights and Jets, which fly or jump over it. Cannot be claimed. |
+| `#` | Wall | Blocks every piece except Knights and Jets, which fly or jump over it. Cannot be claimed. Artillery fires over it. |
+| `~` | Sea | Only Fleets, Barges and Jets move on it. Knights jump over it. Never claimed. |
+| `1` to `9` | Ice | Land until turn `2 × digit` starts, then sea. The number on the square shows the turns left. See Ice above. |
+
+### Piece letters
+
+Upper case is yours. Lower case is the enemy.
+
+| Letter | Piece | First mission |
+|---|---|---|
+| `p` / `P` | Pawn | 1 |
+| `k` / `K` | King | 8 |
+| `r` / `R` | Rook | 8 |
+| `n` / `N` | Knight | 15 |
+| `b` / `B` | Bishop | 16 |
+| `q` / `Q` | Queen | 22 |
+| `a` / `A` | Artillery | 29 |
+| `f` / `F` | Fleet | 43 |
+| `g` / `G` | Barge | 46 |
+| `j` / `J` | Jet | 64 |
+| `m` | Neutral militia. Lower case only. Never moves. | 39 |
+
+The extra armies use the lower-case letters in `pcs4` and `pcs5`. They never use `p`. See Extra armies.
+
+## Configuration
+
+The game has no environment variables and no config file. You change missions and balance in `superpower/data.js`. The rules are in `superpower/engine.js`. The Armory limit and the Sidestep Orders cost are in `superpower/ui.js`.
+
+Each mission is one call to `mk(n, { ... })` in `data.js`. These fields matter most.
+
+| Field | What it does | Required | Default |
+|---|---|---|---|
+| `map` | Terrain rows. Characters are in the Map characters table above. | Yes | None |
+| `pcs` | Piece rows, same size as `map`. Letters are in the Piece letters table above. Row 0 is the enemy edge. Only Fleets and Barges may stand on sea. No piece may stand on a mountain or a wall. | Yes | None |
+| `name`, `sub` | Mission name and subtitle. | Used by the UI | None |
+| `hype`, `brief`, `goal`, `goalShort`, `news` | Briefing text. `hype` needs 3 lines. `news` needs at least one entry. | Yes, checked by the tests | None |
+| `steps` | Coach mark steps. | Yes | None |
+| `ownRows` | Rows at the top and bottom that start owned. Missions 79 and 81 to 84 use 3. | No | 2 |
+| `flag` | Flag objective. | No | Off |
+| `king` | King objective. | No | Off |
+| `survive` | Survive N turns. | No | Off |
+| `hold` | Own every city, port and radar tower for N turns in a row. | No | Off |
+| `dom` | Share of land needed, from 0 to 1. | No | Off |
+| `escort` | Piece letter that must reach the top row. | No | Off |
+| `fog` | Hide enemy pieces more than this many squares from all your team's pieces. | No | Off |
+| `pcs4`, `pcs5` | Piece rows for the violet (side 4) and orange (side 5) armies. Same size as `map`. Lower-case letters only, from `n`, `b`, `r`, `q`, `k`, `a`, `j`, `f` and `g`. No pawns. | No | None |
+| `zones` | `{ 4: [row0, col0, row1, col1] }`. The starting land of an extra army, inclusive. A square with one of its pieces starts owned by that army. | No | None |
+| `teams` | `{ 4: 1 }` puts side 4 on your team. `{ 4: 1, 5: 2 }` puts side 5 on the main enemy's team. Team 1 is you. | No | Each army is its own team |
+| `regions` | List of `{ name, bonus, rect }`. `bonus` is coins a turn. `rect` is `[top row, left column, bottom row, right column]`, inclusive. | No | None |
+| `regThr` | Share of a region's land you need to earn its bonus. | No | 0.8 |
+| `maxRounds` | Turn limit. | No | 30 |
+| `income` | Pays income. | No | Off |
+| `promo` | What a pawn becomes on the far row: `r` (Rook) or `q` (Queen). | No | None |
+| `dbl` | Pawns may step two squares from their starting row. | No | Off |
+| `waves` | `{ every, n, t }`. Enemy pawns (or type `t`) appear on the back row. | No | None |
+| `powers` | Powers this mission sells. Keys from `POWERS`. | No | None |
+| `grant` | Coins you start with, if you have fewer. | No | 0 |
+| `enemyPowers` | The enemy spends coins on Airstrike and Reinforce. | No | Off |
+| `ewallet` | Enemy coins at the start. | No | 0 |
+| `ai` | `{ d, noise }`. `d` is search depth, 1 to 3. Lower `noise` is a sharper enemy. | No | Set from the confrontation and slot |
+| `bonus` | `{ turns, loss }`. Limits for the second and third stars. | No | `turns` is 55% of `maxRounds`, rounded. `loss` is 3 for a boss, 2 otherwise. |
+| `award` | Coins for a win. | No | `40 + 3 × mission number` |
+| `bo` | Games in a series. 1 or 3. | No | 3 for a boss, 1 otherwise |
+| `chips` | Set by `mk` in `data.js`. The current UI does not read it, and the mission map does not show it. | No | First four `news` titles |
+
+Power costs and unlock missions are in `POWERS` in `data.js`. The enemy's difficulty by confrontation and slot is set by `AI_BASE` and `AI_SLOT` in `data.js`. The number of missions is `TOTAL_LEVELS` in `data.js`. The Armory limit (50 coins) and the Sidestep Orders cost (30 coins) are set in `ui.js`.
+
+## Developer notes
+
+### Add a level
+
+1. Open `superpower/data.js`. Find the `mk(n, { ... })` call for the mission you want to change. All 100 missions are built, so there is no next number. For a mission past 100, see the note after this list. The tests require `LEVELS[i].n === i + 1`.
+2. Write `map` as rows of equal length, and `pcs` as rows of the same size. Use the characters in the tables above. Row 0 is the enemy edge. Upper case is you.
+3. Give the level its text: `name`, `sub`, `hype` (3 strings), `brief`, `goal`, `goalShort` and `news` (at least one `{ k, t, d }` entry). Give it `steps`. Each step has `a` (an anchor, such as `sq:r,c`, `#obj` or `#armory`), `title`, `t` and `w`. The `w` values the code uses are `select`, `move`, `next`, `armory-open`, `armory-close`, `buy:<power>` and `use:<power>`.
+4. Run `node tests/levels.test.js` from the project folder.
+5. The test file hard-codes some counts. Line 28 of `tests/levels.test.js` expects 100 levels, with every act playable. Line 102 expects the first-taught levels: rook 8, knight 15, bishop 16, queen 22, fleet 43, barge 46 and jet 64. Update them if you move those levels.
+
+The code has no path for a mission past 100. Mission 101 would fall into the finale's act entry, and the finale has no `AI_BASE` entry. A new act needs an `ACTS` entry, an `AI_BASE` entry or an explicit `ai` field on each level, and a higher `TOTAL_LEVELS`.
+
+`mk` fills in the rest: `act` and `slot` from `n`, the board size from `map`, `ownRows` 2, `maxRounds` 30, `grant` 0, `award` `40 + 3 × n`, `powers` [], `bo`, `bonus`, `chips` and `ai`.
+
+### Playable confrontations
+
+`ACTS` in `data.js` marks which acts are playable. Line 31 sets `a.playable = a.n <= 14`. Line 32 adds the finale with `playable: true`. A theatre whose act is not playable is faded. The map shows **Coming soon** only for an act with no missions built. No act is marked not playable now.
+
+### AI_BASE
+
+`AI_BASE` in `data.js` (line 48) has 14 entries, one per confrontation. The finale has no entry. Levels 99 and 100 set `ai` themselves, so they do not need one. `mk` reads `AI_BASE[act - 1]` when a level has no `ai` field. If an act has no entry, `mk` throws an error when `data.js` loads. Either add an entry to `AI_BASE`, or give the level an explicit `ai: { d, noise }`.
+
+`AI_SLOT` (line 49) has 7 entries, one per slot in the seven-mission rhythm.
+
+### Tests
+
+The test file checks the new rules described under Tests above. It loads `superpower/engine.js` and `superpower/data.js` into one VM context, the same way the browser does with `<script>` tags. It does not load `ui.js`.
+
+### Simulation
+
+Run `node tests/levels.test.js --sim`, with `GAMES` and `FROM` set as shown under Simulation. The sim uses the same `closeRound` as the game, so waves and ice behave as they do in play.
+
+### Known issues
+
+- **The shortest King capture on level 64 is two flights, not three.** The test walkthrough uses three flights: (5,3) to (2,3), then (0,1), then the King at (0,2). Reading `gen()` in `engine.js`, a Jet at (2,0) can capture the King at (0,2) by flying over the pawn at (1,1). The Jet reaches (2,0) from (5,3) in one flight. The test control named "two flights are not enough" passes only because it uses the first two flights, which do not include the capture. This was read from the code, not run.
+
+## Common problems
+
+- **The service worker does not register.** Open the game through the server, not from a file on disk. `ui.js` skips the service worker on `file:`.
+- **The toast says "Drag the map sideways to see all of it."** The board is wider than the space around it. Drag the board sideways.
+- **A red ring on a square with no piece.** A hidden enemy piece is there. One of your pieces can capture it. See Fog of war.
+- **A Jet has no green dot on a square you expect.** The square is a mountain, a wall or a cloud, or it is on or next to a radar tower that the other side owns. A cloud between the Jet and the square also stops the Jet. Check the map for `c`, `T`, `^` and `#`.
+- **"The Armory opens at 50 coins. You have N."** The Armory opens once you have 50 coins at any point in the mission.
+- **"Wait for your turn to open the Armory."** The Armory works only on your turn.
+- **"One Power per turn."** You have used a power this turn. Make your move, then use the next power on your next turn.
+- **"No valid target for <power>."** The power has no legal target right now. Reinforce needs an empty square you own, off the top row. Fortify needs an unshielded piece of yours.
+- **"That piece has no moves right now."** The piece is blocked.
+- **"Enemy cannot move" or "You cannot move".** That side has no legal move, so its turn passes.
+- **"The ice cracked. You lost N piece(s)."** A square of ice turned to sea under your pieces. Fleets, Barges and Jets float. Check the numbers on the ice before you stand on it.
+- **A test fails.** Read the reason after `<-` in the `FAIL` line. The usual cause is a mission whose `pcs` or `map` does not match its size, a piece on a mountain, wall or sea square, a Jet on a cloud, or a tutorial step that names a square that is not a legal first move.
+- **A theatre band is dark and has no picture.** Its image file is missing, or the name is wrong. The file must be `superpower/img/map/actNN.webp`, with two digits. See The mission map.
+- **The mission map does not open after you edit `data.js`.** A mission with a missing `map`, or with no `news` list, stops `data.js` at load time. The browser console shows the error. The test run stops with the same error, so run `node tests/levels.test.js` to find the field.
+- **A violet, orange or teal piece does not move when you tap it.** You can select only your own pieces. The computer moves the other armies after your move. Teal is your ally in missions 93, 96, 97 and 99.
+- **The Mission select (test) button on the mission map** unlocks all missions, adds 200 coins, and gives you 3 of every power. It changes your saved progress.
