@@ -37,38 +37,17 @@
 
   <!-- Title -->
   <section id="scr-title" class="screen">
-    <div class="graticule"></div>
     <div class="title-inner">
-      <svg class="logo" viewBox="0 0 120 120" role="img" aria-label="chesQwest logo">
-        <defs><radialGradient id="lg" cx="50%" cy="35%" r="70%"><stop offset="0" stop-color="#ff7a86"/><stop offset=".6" stop-color="#e5505f"/><stop offset="1" stop-color="#a8232f"/></radialGradient></defs>
-        <circle cx="60" cy="60" r="56" fill="url(#lg)"/>
-        <circle cx="60" cy="60" r="50" fill="none" stroke="#fff" stroke-opacity=".9" stroke-width="2" stroke-dasharray="2 5.2" stroke-linecap="round"/>
-        <circle cx="60" cy="60" r="42" fill="#0b1620"/>
-        <path d="M60 10l5 9h-10zM60 110l5-9h-10zM10 60l9-5v10zM110 60l-9-5v10z" fill="#fff"/>
-        <g transform="translate(24 22) scale(.72)"><path d="M26 86V74c0-14 8-20 15-31-6 0-10-5-9-11l12-9 4-12 8 11c14 4 23 17 22 34l-2 20z" fill="#e5505f"/><circle cx="50" cy="35" r="3.6" fill="#0b1620"/><rect x="24" y="88" width="56" height="9" rx="3" fill="#fff"/></g>
-        <path d="M84 84l22 22" stroke="#fff" stroke-width="9" stroke-linecap="round"/><path d="M84 84l22 22" stroke="#e5505f" stroke-width="4" stroke-linecap="round"/>
-      </svg>
-      <h1>ches<span class="q">Q</span>west</h1>
-      <div class="eyebrow">Chess meets conquest</div>
-      <p class="tag">Claim land, earn coins and buy powers. Grow a nation into a superpower.</p>
-      <div class="demo" aria-hidden="true">
-        <div class="demo-board">
-          <i class="dq"></i><i class="dq dk"></i><i class="dq"></i>
-          <i class="dq dk"></i><i class="dq"></i><i class="dq dk own"><b class="tint"></b></i>
-          <i class="dq"></i><i class="dq dk"></i><i class="dq"></i>
-          <span class="pc s2 dfoe"><span class="disc"><svg viewBox="0 0 100 100" fill="currentColor"><circle cx="50" cy="29" r="13"/><path d="M38 46h24l5 24H33z"/><rect x="26" y="72" width="48" height="12" rx="4"/></svg></span></span>
-          <span class="pc s1 dpawn"><span class="disc"><svg viewBox="0 0 100 100" fill="currentColor"><circle cx="50" cy="29" r="13"/><path d="M38 46h24l5 24H33z"/><rect x="26" y="72" width="48" height="12" rx="4"/></svg></span></span>
-        </div>
-        <div class="demo-pts"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9.5 9.6c0-1.2 1.1-1.8 2.5-1.8s2.5.6 2.5 1.8-1.1 1.6-2.5 2-2.5.8-2.5 2 1.1 1.8 2.5 1.8 2.5-.6 2.5-1.8"/></svg><span class="nums"><b class="n0">0</b><b class="n1">5</b><b class="n2">8</b></span></div>
-        <p class="demo-cap">Capture. Claim. Earn.</p>
+      <h1 class="home-brand"><picture><source srcset="img/ui/logo.svg" type="image/svg+xml"><img src="img/ui/logo.webp" alt="chesQwest"></picture></h1>
+      <div class="home-play">
+        <span id="home-progress" class="hidden"></span>
+        <button id="btn-play" class="btn primary big">Play</button>
       </div>
-      <button id="btn-play" class="btn primary big">Start campaign</button>
-      <button id="btn-install" class="btn ghost hidden" type="button">Install app on home screen</button>
-      <div class="foot">
-        <button id="btn-sound" class="link"><span id="snd-ic"></span><span id="snd-label">Sound on</span></button>
-        <button id="btn-reset" class="link">Reset progress</button>
-        <button id="btn-dev" class="btn ghost devbtn">Mission select (test)</button>
-      </div>
+      <nav class="home-links" aria-label="Home controls">
+        <button id="btn-sound" type="button"><span id="snd-ic" aria-hidden="true"></span><span id="snd-label">Sound on</span></button>
+        <button id="btn-settings" type="button"><span class="menu-icon icon-settings" aria-hidden="true"></span>Settings</button>
+        <button id="btn-install" type="button"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>Install</button>
+      </nav>
     </div>
   </section>
 
@@ -92,26 +71,44 @@
 
   <!-- Battle -->
   <section id="scr-game" class="screen hidden">
-    <header class="top">
-      <button id="btn-menu" class="iconbtn" aria-label="Menu"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-      <span class="av sm" id="hud-av"></span>
-      <div class="ttl"><small id="lv-num">Mission 1</small><b id="lv-name">Boot Camp</b></div>
-      <div id="pts" class="pts" aria-label="Coins"><svg class="ic coinic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9.5 9.6c0-1.2 1.1-1.8 2.5-1.8s2.5.6 2.5 1.8-1.1 1.6-2.5 2-2.5.8-2.5 2 1.1 1.8 2.5 1.8 2.5-.6 2.5-1.8"/></svg><span id="pts-n">0</span></div>
-      <button id="board-view" class="iconbtn" type="button" aria-label="Switch to 2D board view">2D</button>
-      <button id="board-reset-view" class="iconbtn" type="button" aria-label="Reset board view" title="Reset board view">
-        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11a8 8 0 1 1 2 6M4 5v6h6"/></svg>
-      </button>
+    <header class="battle-hud">
+      <div class="top">
+        <button id="btn-menu" class="iconbtn" aria-label="Menu"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+        <button id="obj" class="ttl" type="button" aria-controls="mission-card" aria-expanded="false"><small id="lv-num">Mission 1</small><b id="lv-name">Boot Camp</b></button>
+        <button type="button" id="pts" data-hud-tip aria-describedby="tip-coins" class="pts" aria-label="Coins"><svg class="ic coinic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9.5 9.6c0-1.2 1.1-1.8 2.5-1.8s2.5.6 2.5 1.8-1.1 1.6-2.5 2-2.5.8-2.5 2 1.1 1.8 2.5 1.8 2.5-.6 2.5-1.8"/></svg><span id="pts-n">0</span></button>
+        <button id="board-view" class="iconbtn" type="button" aria-label="Switch to 2D board view" aria-describedby="tip-view" data-hud-tip>2D</button>
+      </div>
+      <div class="hud-land">
+        <div id="meter" class="meter">
+          <button id="meter-toggle" type="button" aria-controls="mission-card" aria-expanded="false" aria-label="Land control">
+            <span id="meter-txt" class="meter-txt"></span>
+            <span id="meter-bar" class="bar"></span>
+          </button>
+          <button id="meter-goal" type="button" aria-describedby="tip-goal" data-hud-tip hidden>
+            <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M2 1h1v1h11l-3 3 3 3H3v7H2z"/></svg><span id="goal-label"></span>
+          </button>
+        </div>
+        <button id="turnctr" class="turnctr" type="button" aria-describedby="tip-turn" data-hud-tip></button>
+      </div>
+      <section id="mission-card" class="mission-card" aria-labelledby="mission-heading" hidden>
+        <div class="mission-head"><h2 id="mission-heading">Mission</h2><button id="mission-close" class="iconbtn" type="button" aria-label="Close mission card">&times;</button></div>
+        <p id="mission-goal"></p>
+        <dl>
+          <div><dt>Turn limit</dt><dd id="mission-limit"></dd></div>
+          <div id="mission-hold" hidden><dt>Hold</dt><dd id="hold-progress"></dd></div>
+          <div><dt>Land control</dt><dd id="mission-shares"></dd></div>
+          <div><dt>Powers</dt><dd id="mission-powers"></dd></div>
+        </dl>
+      </section>
+      <div class="hud-tips">
+        <span id="tip-coins" role="tooltip" hidden>Spend coins on powers in the Armory when it unlocks.</span>
+        <span id="tip-view" role="tooltip" hidden>Tap to switch board view or hold to reset the camera.</span>
+        <span id="tip-goal" role="tooltip" hidden>Control this share of the land to win the mission.</span>
+        <span id="tip-turn" role="tooltip" hidden>The turn counter shows how many turns the mission allows.</span>
+      </div>
     </header>
-    <div class="mission">
-      <div id="obj" class="obj"></div>
-      <div id="turnctr" class="turnctr"></div>
-    </div>
-    <div id="meter" class="meter hidden">
-      <div class="bar"><i id="m-me"></i><i id="m-foe"></i><s id="meter-goal-l"></s><s id="meter-goal-r"></s></div>
-      <div id="meter-txt" class="meter-txt"></div>
-    </div>
     <div id="regions" class="regions hidden"></div>
-    <div id="status" class="status"></div>
+    <div class="board-edge"><div id="status" class="status" role="status"></div></div>
     <div id="boardwrap" class="boardwrap">
       <div id="board" class="board">
         <div id="sq-layer" class="layer"></div>

@@ -235,9 +235,31 @@ function show(id) {
 let modalKind = '';
 function openModal(html, kind) {
   $('#modal-body').innerHTML = html; $('#modal').classList.remove('hidden'); modalKind = kind || ''; $('#modal-body').dataset.kind = modalKind;
+  const sheet = $('#modal-body');
+  sheet.removeAttribute('aria-labelledby');
+  const focusedSheet = !!S?.paused || $('#scr-title').inert && !$('#scr-title').classList.contains('hidden');
+  if (focusedSheet) {
+    sheet.setAttribute('role', 'dialog');
+    sheet.setAttribute('aria-modal', 'true');
+    const title = $('h2', sheet);
+    if (title) sheet.setAttribute('aria-label', title.textContent);
+    $('button', sheet)?.focus();
+  } else {
+    sheet.removeAttribute('role');
+    sheet.removeAttribute('aria-modal');
+    sheet.removeAttribute('aria-label');
+  }
   $('#modal-body').scrollTop = 0;
 }
-function closeModal() { $('#modal').classList.add('hidden'); $('#modal-body').innerHTML = ''; modalKind = ''; }
+function closeModal() {
+  $('#modal').classList.add('hidden'); $('#modal-body').innerHTML = ''; modalKind = '';
+  if (S?.paused && history.state?.cqPause) history.back();
+  const home = $('#scr-title');
+  if (!home.classList.contains('hidden') && home.inert) {
+    home.inert = false;
+    $('#btn-settings').focus();
+  }
+}
 function toast(msg, cls) {
   const t = h('div', 'toast ' + (cls || ''), msg);
   $('#toasts').appendChild(t);
@@ -325,14 +347,23 @@ function newsIcon(k) {
   return '<span class="ni">' + ic(k === 'claim' ? 'claim' : k) + '</span>';
 }
 
-function hudAvatar() { const e = $('#hud-av'); if (e) e.innerHTML = avatarHTML(); }
-
 /* ---------- title and war table ---------- */
+function hasCampaignProgress() {
+  return P.stars.some(stars => stars > 0) || P.points > 0 || Object.keys(P.series).length > 0;
+}
+
 function renderTitle() {
-  const started = P.stars.some(s => s > 0) || P.points > 0;
-  $('#btn-play').textContent = started ? 'Continue campaign' : 'Start campaign';
-  $('#snd-label').textContent = P.muted ? 'Sound off' : 'Sound on';
-  $('#snd-ic').innerHTML = ic(P.muted ? 'mute' : 'sound');
+  const cleared = P.stars.filter(s => s > 0).length;
+  const mission = LEVELS.find(L => !(P.stars[L.n - 1] > 0));
+  const started = hasCampaignProgress();
+  $('#btn-play').textContent = started ? (mission ? 'Continue: Mission ' + mission.n : 'Mission map') : 'Play';
+  const progress = $('#home-progress');
+  progress.classList.toggle('hidden', !started);
+  progress.textContent = '★ ' + P.stars.reduce((total, stars) => total + (stars || 0), 0) + ' · ' + cleared + '/' + LEVELS.length + ' cleared';
+  const silent = P.muted && P.musicMuted;
+  $('#snd-label').textContent = silent ? 'Sound off' : 'Sound on';
+  $('#snd-ic').innerHTML = ic(silent ? 'mute' : 'sound');
+  $('#btn-sound').setAttribute('aria-pressed', String(!silent));
 }
 function renderMap() {
   const cleared = P.stars.filter(s => s > 0).length;
@@ -387,7 +418,6 @@ function renderMap() {
   if (P.justUnlocked != null) { const ju = P.justUnlocked; P.justUnlocked = null; setTimeout(() => { const c = box.querySelector('[data-i="' + ju + '"]'); if (c) { c.scrollIntoView({ block: 'center', behavior: 'smooth' }); sfx('coin'); } }, 500); }
   const done = cleared >= LEVELS.length;
   $('#map-foot').innerHTML = done ? (LEVELS.length >= TOTAL_LEVELS ? '<b>You have cleared all ' + TOTAL_LEVELS + ' missions.</b> Replay any mission to chase three stars.' : '<b>You have cleared every mission built so far (' + LEVELS.length + ' of ' + TOTAL_LEVELS + ').</b> More confrontations are coming. Replay any mission to chase three stars.') : 'Clear a mission to unlock the next. Boss missions are best of 3. Coins and powers carry over.';
-  $('#map-foot').insertAdjacentHTML('beforeend', '<br><button class="btn ghost devbtn" id="btn-dev2">Mission select (test)</button>'); $('#btn-dev2').onclick = openDev;
 }
 
 let BR = { i: 0, p: 0 };
@@ -461,12 +491,13 @@ function openDev() {
   const rows = LEVELS.map((L, i) => '<button class="devrow" data-act="dev-play" data-i="' + i + '"><b>' + L.n + '</b><span>' + L.name + '</span><em>' + ACTS[L.act - 1].name + ' &middot; ' + L.role + '</em></button>').join('');
   openModal('<div class="menu"><div class="eyebrow">Temporary test tool</div><h2>Mission select</h2><div class="devlist">' + rows + '</div>' +
     '<div class="row"><button class="btn ghost small" data-act="dev-unlock">Unlock all</button><button class="btn ghost small" data-act="dev-points">+200 coins</button><button class="btn ghost small" data-act="dev-powers">All powers x3</button></div>' +
-    '<div class="row"><button class="btn ghost" data-act="close">Close</button></div></div>', 'menu');
+    '<div class="row"><button class="btn ghost" data-act="settings-back">Back</button></div></div>', 'menu');
 }
 
 /* ---------- battle setup ---------- */
 function startBattle(i, opt) {
   closeModal();
+  if (capEl) { capEl.remove(); capEl = null; }
   const L = LEVELS[i];
   if (P.points < L.grant) { P.points = L.grant; save(); }
   const st = makeState(L);
@@ -504,13 +535,17 @@ function buildBoard() {
     else if (st.IC[i]) e.innerHTML = '<span class="icn"></span>';
     $('#sq-layer').appendChild(e); S.sq.push(e);
   }
-  { const g = (((P.series[S.li] || {}).w || 0) + ((P.series[S.li] || {}).l || 0) + 1);
-    $('#lv-num').innerHTML = L.bo === 3 ? '<span class="lg">Mission ' + L.n + ' \u00b7 game ' + g + ' of 3</span><span class="sh">M' + L.n + ' \u00b7 ' + g + '/3</span>' : '<span class="lg">Mission ' + L.n + '</span><span class="sh">M' + L.n + '</span>'; } hudAvatar();
+  const g = (((P.series[S.li] || {}).w || 0) + ((P.series[S.li] || {}).l || 0) + 1);
+  $('#lv-num').textContent = 'Mission ' + L.n + (L.bo === 3 ? ' · Game ' + g + ' of 3' : '');
   $('#lv-name').textContent = L.name;
-  $('#meter').classList.toggle('hidden', L.tier < 2);
   $('#regions').classList.toggle('hidden', !L.regions);
-  $('#meter-goal-l').classList.toggle('hidden', !L.dom); $('#meter-goal-r').classList.toggle('hidden', !L.dom);
-  if (L.dom) { $('#meter-goal-l').style.left = (L.dom * 100) + '%'; $('#meter-goal-r').style.left = (100 - L.dom * 100) + '%'; }
+  $('#meter-goal').hidden = !L.dom;
+  if (L.dom) {
+    $('#meter-goal').style.left = (L.dom * 100) + '%';
+    $('#goal-label').textContent = Math.round(L.dom * 100) + '% wins';
+  }
+  setMissionCard(false);
+  hideHudTip();
   buildDock();
 }
 
@@ -563,7 +598,6 @@ function setBoardView(view) {
   board.dataset.view = $('#boardwrap').dataset.view = view;
   button.textContent = view === '3d' ? '2D' : '3D';
   button.setAttribute('aria-label', 'Switch to ' + button.textContent + ' board view');
-  $('#board-reset-view').classList.toggle('hidden', !is3D);
   if (is3D) {
     board.setAttribute('aria-keyshortcuts', 'Shift+ArrowLeft Shift+ArrowRight Shift+ArrowUp Shift+ArrowDown');
     applyBoardCamera();
@@ -804,27 +838,54 @@ function renderMarkers() {
   if (S.mode) S.tgts.forEach(i => mk(i, 'tgt'));
 }
 
-function setStatus(txt, cls) { const e = $('#status'); e.textContent = txt; e.className = 'status ' + (cls || ''); }
+function setStatus(txt, cls) {
+  const e = $('#status');
+  if (e.textContent !== txt) e.textContent = txt;
+  e.className = 'status ' + (cls || '');
+}
+
+function turnLimitText(L) {
+  if (L.survive) return 'Hold out for ' + L.survive + ' turns to win.';
+  if (L.hold || L.escort) return 'Complete your goal within ' + L.maxRounds + ' turns or lose.';
+  return 'After ' + L.maxRounds + ' turns, you win if your team holds more land than every rival team.';
+}
+
+function renderLand() {
+  const { st, L } = S, total = ownableCount(st) || 1;
+  const armies = armyOrder().map(side => ({
+    side, name: armyName(side), share: ownedCount(st, side) / total * 100,
+    color: side === 1 ? 'me' : side === 2 ? 'foe' : side === 4 && st.team[4] === st.team[1] ? 'al' : 'a' + side
+  }));
+  const neutral = Math.max(0, 100 - armies.reduce((sum, army) => sum + army.share, 0));
+  const segments = armies.filter(army => st.team[army.side] === st.team[1])
+    .concat({ color: 'neutral', share: neutral }, armies.filter(army => st.team[army.side] !== st.team[1]));
+  const label = army => '<span class="' + army.color + '">' + army.name + ' ' + Math.round(army.share) + '%</span>';
+  $('#meter-bar').innerHTML = segments.map(army => '<i class="' + army.color + '" style="width:' + army.share + '%"></i>').join('');
+  $('#meter-txt').innerHTML = label(armies[0]) + label(armies.find(army => army.side === 2));
+  $('#meter-toggle').setAttribute('aria-label', 'Land control. ' + armies.map(army => army.name + ' ' + Math.round(army.share) + '%').join(', '));
+  $('#mission-shares').innerHTML = armies.map(label).join('') + '<span>Unclaimed ' + Math.round(neutral) + '%</span>';
+  $('#mission-goal').textContent = L.goal;
+  $('#mission-limit').textContent = turnLimitText(L);
+  $('#mission-hold').hidden = !L.hold;
+  $('#hold-progress').textContent = L.hold ? S.hold + '/' + L.hold + ' consecutive turns' : '';
+  $('#mission-powers').textContent = POWER_ORDER.filter(k => powerOn(k, L)).map(k => POWERS[k].name).join(', ') || 'None';
+}
 
 function hud() {
   const { L, st } = S;
   const pn = $('#pts-n');
+  $('#pts').setAttribute('aria-label', S.wallet + ' coins');
   if (pn.textContent !== String(S.wallet)) { pn.textContent = S.wallet; const p = $('#pts'); p.classList.remove('bump'); void p.offsetWidth; p.classList.add('bump'); }
   { const was = S.armUnlocked, now = armOpen(); $('#armory').classList.toggle('locked', !now); if (now && !was && armoryLevel() && S.round > 0 && !S.armToast) { S.armToast = true; toast('Armory unlocked! You have ' + S.wallet + ' coins to spend.'); } }
-  $('#obj').innerHTML = '<b>Mission</b> ' + L.goalShort;
-  $('#turnctr').textContent = L.survive ? 'Turn ' + Math.min(S.round, L.survive) + '/' + L.survive + ' (survive)'
-    : 'Turn ' + Math.min(S.round, L.maxRounds) + '/' + L.maxRounds + (L.hold ? ' · Hold ' + S.hold + '/' + L.hold : '');
+  const limit = L.survive || L.maxRounds;
+  $('#turnctr').textContent = 'Turn ' + Math.min(S.round, limit) + '/' + limit;
+  $('#tip-turn').textContent = turnLimitText(L);
   if (S.over) setStatus('');
   else if (S.turn === 2) setStatus(armyName(S.who || 2) + ' is planning', S.who && !isFoe(S.st, S.who) ? 'me' : 'foe');
   else if (S.mode) setStatus('Choose a target for ' + POWERS[S.mode.power].name, 'power');
   else if (S.extra) setStatus('Blitz: move again', 'power');
   else setStatus('Your move', 'me');
-  // meter
-  if (L.tier >= 2) {
-    const tot = ownableCount(st), by = landByTeam(st), a = by[st.team[1]] || 0, b = Object.keys(by).reduce((n, t) => n + (+t !== st.team[1] ? by[t] : 0), 0), pc = s => Math.round(ownedCount(st, s) / tot * 100);
-    $('#m-me').style.width = (a / tot * 100) + '%'; $('#m-foe').style.width = (b / tot * 100) + '%';
-    $('#meter-txt').innerHTML = armyOrder().map(s => '<span class="' + (s === 1 ? 'me' : s === 2 ? 'foe' : s === 4 && st.team[4] === st.team[1] ? 'al' : 'a' + s) + '">' + armyName(s) + ' ' + pc(s) + '%</span>').join('') + (L.dom ? '<span>Goal ' + Math.round(L.dom * 100) + '%</span>' : '');
-  }
+  renderLand();
   if (L.regions) {
     const rs = regionStats(st, L), thr = L.regThr || 0.8;
     $('#regions').innerHTML = L.regions.map((r, k) => {
@@ -940,12 +1001,14 @@ function playerMove(m) {
   if (m.k === 2) { beam(m.f, m.t); sfx('shot'); }
   else sfx(res.cap ? 'cap' : 'move');
   if (res.cap) { award(PTS[typeOf(res.cap)], m.t, NAMES[typeOf(res.cap)]); if (res.cap % 10 !== 6) boom(m.t); }
-  if (!res.shoot && st.TR[m.t] === 0 && prevOwn !== 1 && st.OW[m.t] === 1) setTimeout(() => { if (S && !S.over) award(prevOwn ? 3 : 2, m.t, 'claim'); }, res.cap ? 350 : 0);
+  if (!res.shoot && st.TR[m.t] === 0 && prevOwn !== 1 && st.OW[m.t] === 1) {
+    setTimeout(battleStep(() => award(prevOwn ? 3 : 2, m.t, 'claim')), res.cap ? 350 : 0);
+  }
   if (res.promoted) toast('Promotion! Your pawn becomes a ' + NAMES[st.promo] + '.');
   S.last = [m.f, m.t];
   render();
   tutEvent('move', { from: m.f, to: m.t, cap: res.cap });
-  setTimeout(afterPlayerAction, 420);
+  setTimeout(battleStep(afterPlayerAction), 420);
 }
 function afterPlayerAction() {
   if (!S || S.over) return;
@@ -959,13 +1022,13 @@ function afterPlayerAction() {
 function enemyTurn() {
   if (S.over) return;
   S.turn = 2; S.busy = true; S.sel = -1; S.moves = []; render();
-  setTimeout(() => {
+  setTimeout(battleStep(() => {
     if (S.over) return;
     const L = S.L, st = S.st;
     if (L.income && S.round > 1) S.ewallet += incomeFor(st, L, 2).total;
     aiPowers();
-    setTimeout(() => { if (S.over) return; S.order = aiSides(st); if (!S.order.length) S.order = [2]; aiStep(0); }, 120);
-  }, 650);
+    setTimeout(battleStep(() => { S.order = aiSides(st); if (!S.order.length) S.order = [2]; aiStep(0); }), 120);
+  }), 650);
 }
 /* One computer-played army moves, then the next one. With two armies this is the old single enemy move. */
 function aiStep(k) {
@@ -978,7 +1041,7 @@ function aiStep(k) {
   S.who = side;
   const mv = aiMove(st, side, L.ai.d, L.ai.noise);
   if (!mv) {
-    if (order.length === 1) return caption('Enemy cannot move', 'They have no legal moves, so their turn passes.', capOpts({ cls: 'foe', then: endEnemy }));
+    if (order.length === 1) return caption('Enemy cannot move', 'They have no legal moves, so their turn passes.', capOpts({ cls: 'foe', then: battleStep(endEnemy) }));
     return aiStep(k + 1); /* with several armies, one that is stuck just passes */
   }
   const hid = !!L.fog && isFoe(st, side) && !visible(mv.k === 2 ? mv.f : mv.t); /* worked out before the move, while your spotters are still alive */
@@ -987,7 +1050,7 @@ function aiStep(k) {
   if (res.cap) { if (sideOf(res.cap) === 1) S.lost++; if (res.cap % 10 !== 6 && !hid) boom(mv.t); }
   S.last = hid ? null : [mv.f, mv.t];
   render();
-  setTimeout(() => aiStep(k + 1), 450);
+  setTimeout(battleStep(() => aiStep(k + 1)), 450);
 }
 function endEnemy() {
   if (!S || S.over) return;
@@ -1016,9 +1079,8 @@ function beginPlayerTurn() {
     }
   }
   const mine = genAll(S.st, 1);
-  if (!mine.length) { S.busy = true; render(); return caption('You cannot move', 'You have no legal moves, so your turn passes.', capOpts({ then: enemyTurn })); }
+  if (!mine.length) { S.busy = true; render(); return caption('You cannot move', 'You have no legal moves, so your turn passes.', capOpts({ then: battleStep(enemyTurn) })); }
   render(); tutShow();
-  if (!(S.tut && S.tut.on) && !S.over) caption('Your move', 'Tap a piece, then a green dot.', capOpts({}));
 }
 
 function aiPowers() {
@@ -1276,18 +1338,71 @@ function tutNext() {
 }
 
 /* ---------- menus ---------- */
-function openMenu() {
-  if (!S) return;
-  openModal('<div class="menu"><div class="eyebrow">Paused</div><h2>' + S.L.name + '</h2>' +
-    '<div class="menulist">' +
-    '<button class="btn ghost" data-act="close">Resume</button>' +
-    '<button class="btn ghost" data-act="rules">How to play</button>' +
-    '<button class="btn ghost" data-act="tips">' + (S.tut.on ? 'Turn off tips' : 'Show tips from the start') + '</button>' +
-    '<button class="btn ghost" data-act="sound">' + (P.muted ? 'Turn sound on' : 'Turn sound off') + '</button>' +
-    '<button class="btn ghost" data-act="retry">Restart mission</button>' +
-    '<button class="btn ghost" data-act="to-map">Leave to mission map</button>' +
-    '<button class="btn ghost" data-act="to-home">Return to home</button></div></div>', 'menu');
-  hideCoach();
+function menuTile(action, icon, label, pressed) {
+  return '<button type="button" class="menu-tile" data-act="' + action + '"' +
+    (pressed === undefined ? '' : ' aria-pressed="' + pressed + '"') + '><span class="menu-icon icon-' + icon +
+    '" aria-hidden="true"></span><span class="tile-label">' + label + '</span></button>';
+}
+
+function openMenu(focusAction = 'resume') {
+  if (!S || S.over) return;
+  if (!S.paused) {
+    S.paused = true;
+    if (!history.state?.cqPause) history.pushState({ cqPause: true }, '');
+    setMissionCard(false);
+    hideHudTip();
+    hideCoach();
+    $('#scr-game').inert = true;
+    if (capEl) capEl.inert = true;
+  }
+  openModal('<div class="pause-content"><header><h2 id="pause-title">Paused</h2><p>Mission ' + S.L.n + ' · ' + S.L.name + '</p></header>' +
+    '<button class="btn primary big" data-act="resume">Resume</button><div class="pause-grid">' +
+    menuTile('retry', 'restart', 'Restart') +
+    menuTile('to-map', 'map', 'Mission map') +
+    menuTile('to-home', 'home', 'Home') +
+    menuTile('rules', 'rules', 'How to play') +
+    menuTile('tips', 'tips', S.tut.on ? 'Tips on' : 'Tips off', S.tut.on) +
+    menuTile('sound', 'sound', P.muted ? 'Sound off' : 'Sound on', !P.muted) +
+    menuTile('music', 'music', P.musicMuted ? 'Music off' : 'Music on', !P.musicMuted) +
+    menuTile('camera-reset', 'camera', 'Camera reset') + '</div></div>', 'pause');
+  $('#modal-body').setAttribute('aria-labelledby', 'pause-title');
+  $('[data-act="' + focusAction + '"]', $('#modal-body')).focus();
+}
+
+function resumeBattle(fromHistory = false) {
+  const battle = S;
+  if (!battle?.paused) return;
+  battle.paused = false;
+  if (!fromHistory && history.state?.cqPause) history.back();
+  closeModal();
+  $('#scr-game').inert = false;
+  if (capEl) capEl.inert = false;
+  $('#btn-menu').focus();
+  sizeBoard();
+  tutShow();
+  if (!battle.tut.vis) render();
+  const steps = battle.pausedSteps || [];
+  battle.pausedSteps = [];
+  steps.forEach(step => step());
+}
+
+function battleStep(fn) {
+  const battle = S;
+  return () => {
+    if (S !== battle || !battle || battle.over) return;
+    if (battle.paused) (battle.pausedSteps ||= []).push(fn);
+    else fn();
+  };
+}
+
+function openSettings() {
+  $('#scr-title').inert = true;
+  openModal('<div class="settings-content"><div class="mission-head"><h2 id="settings-title">Settings</h2>' +
+    '<button class="iconbtn" type="button" data-act="close" aria-label="Close settings">&times;</button></div>' +
+    '<div class="menulist"><button id="btn-dev" class="btn ghost" data-act="mission-select">Mission select (test)</button>' +
+    '<button id="btn-reset" class="btn ghost" data-act="reset">Reset progress</button></div></div>', 'settings');
+  $('#modal-body').setAttribute('aria-labelledby', 'settings-title');
+  $('#btn-dev').focus();
 }
 
 function openRules() {
@@ -1295,25 +1410,76 @@ function openRules() {
   const L = S.L;
   openModal('<div class="menu"><div class="eyebrow">How to play</div><h2>' + L.name + '</h2>' +
     '<div class="goal"><b>Mission</b><span>' + L.goal + '</span></div>' +
-    '<p class="fine">Turn limit: ' + L.maxRounds + ' turns. If time runs out, the side holding more land wins.</p>' +
+    '<p class="fine">' + turnLimitText(L) + '</p>' +
     '<h3>What you can use</h3><div class="bcards">' + L.news.map(n => '<div class="bcard">' + newsIcon(n.k) + '<span><b>' + n.t + '</b><small>' + n.d + '</small></span></div>').join('') + '</div>' +
     '<p class="fine">Tap a piece, then a green dot to move. A red ring is a capture. Every land square you step on becomes yours and earns coins.</p>' +
     '<div class="row"><button class="btn primary" data-act="rules-back">Back</button></div></div>', 'menu');
 }
 
 /* ---------- wiring ---------- */
+function setMissionCard(open) {
+  $('#mission-card').hidden = !open;
+  $('#obj').setAttribute('aria-expanded', String(open));
+  $('#meter-toggle').setAttribute('aria-expanded', String(open));
+  if (open) hideHudTip();
+}
+
+let activeHudTip = null;
+function hideHudTip() {
+  if (activeHudTip) activeHudTip.hidden = true;
+  activeHudTip = null;
+}
+
+function wireHud() {
+  const card = $('#mission-card'), game = $('#scr-game');
+  let opener = null, swipeY = null;
+  for (const button of [$('#obj'), $('#meter-toggle')]) {
+    button.onclick = () => { opener = button; setMissionCard(card.hidden); };
+  }
+  const closeCard = () => { setMissionCard(false); opener?.focus(); };
+  $('#mission-close').onclick = closeCard;
+  card.addEventListener('touchstart', e => { swipeY = card.scrollTop === 0 ? e.touches[0].clientY : null; }, { passive: true });
+  card.addEventListener('touchend', e => {
+    if (swipeY !== null && swipeY - e.changedTouches[0].clientY > 45 && card.scrollTop === 0) closeCard();
+    swipeY = null;
+  }, { passive: true });
+  game.addEventListener('click', e => {
+    if (!e.target.closest('.battle-hud') || e.target.closest('#btn-menu')) setMissionCard(false);
+    if (!e.target.closest('[data-hud-tip]')) hideHudTip();
+  }, true);
+  for (const button of $$('[data-hud-tip]')) {
+    const tip = document.getElementById(button.getAttribute('aria-describedby'));
+    const showTip = () => { hideHudTip(); activeHudTip = tip; tip.hidden = false; };
+    button.addEventListener('focus', showTip);
+    button.addEventListener('click', showTip);
+    button.addEventListener('blur', () => { if (activeHudTip === tip) hideHudTip(); });
+  }
+}
+
 function wire() {
   if (typeof window.CQ3D?.init === 'function') window.CQ3D.init($('#board'));
   let boardView = '3d';
   try { if (localStorage.getItem(BOARD_VIEW_KEY) === '2d') boardView = '2d'; } catch (e) { /* storage may be blocked */ }
   if (boardView === '3d') loadBoardCamera();
   setBoardView(boardView);
-  $('#board-view').onclick = () => {
+  const view = $('#board-view');
+  let viewHold, didHold = false;
+  view.addEventListener('pointerdown', e => {
+    if (e.button !== 0) return;
+    didHold = false;
+    viewHold = setTimeout(() => { didHold = true; resetBoardCamera(); toast('Camera reset.'); }, 500);
+  });
+  for (const event of ['pointerup', 'pointerleave', 'pointercancel']) {
+    view.addEventListener(event, () => clearTimeout(viewHold));
+  }
+  view.addEventListener('contextmenu', e => e.preventDefault());
+  view.onclick = e => {
+    if (didHold && e.detail) { didHold = false; return; }
     boardView = boardView === '3d' ? '2d' : '3d';
     setBoardView(boardView);
     try { localStorage.setItem(BOARD_VIEW_KEY, boardView); } catch (e) { /* storage may be blocked */ }
   };
-  $('#board-reset-view').onclick = resetBoardCamera;
+  wireHud();
   const board = $('#board');
   board.addEventListener('click', onBoardTap);
   board.addEventListener('keydown', boardKey);
@@ -1321,14 +1487,24 @@ function wire() {
   window.addEventListener('pointermove', moveBoardDrag);
   window.addEventListener('pointerup', finishBoardDrag);
   window.addEventListener('pointercancel', finishBoardDrag);
-  $('#btn-play').onclick = () => { sfx('ui'); if (!P.seen) { openNationSetup(() => { P.seen = true; save(); loader(() => { renderMap(); show('scr-map'); }); }); } else loader(() => { renderMap(); show('scr-map'); }); };
-  $('#btn-sound').onclick = () => { P.muted = !P.muted; save(); renderTitle(); sfx('ui'); MUSIC.sync(); };
-  $('#btn-reset').onclick = () => {
-    openModal('<div class="menu"><h2>Reset progress?</h2><p class="story">This clears your stars, coins and powers. It cannot be undone.</p><div class="row"><button class="btn ghost" data-act="close">Cancel</button><button class="btn danger" data-act="reset-ok">Reset everything</button></div></div>', 'menu');
+  $('#btn-play').onclick = () => {
+    sfx('ui');
+    const go = () => loader(() => {
+      renderMap(); show('scr-map');
+      const i = LEVELS.findIndex((_, i) => !(P.stars[i] > 0));
+      if (i !== -1 && hasCampaignProgress()) openBriefing(i);
+    });
+    if (!P.seen) openNationSetup(() => { P.seen = true; save(); go(); });
+    else go();
   };
+  $('#btn-sound').onclick = () => {
+    P.muted = P.musicMuted = !(P.muted && P.musicMuted);
+    save(); renderTitle(); MUSIC.sync(); sfx('ui');
+  };
+  $('#btn-settings').onclick = openSettings;
   $('#map-back').onclick = () => { sfx('ui'); loader(() => { renderTitle(); show('scr-title'); }, 600); };
   $('#nation-card').onclick = () => openNationSetup(() => { renderMap(); });
-  $('#btn-menu').onclick = openMenu;
+  $('#btn-menu').onclick = () => openMenu();
   $('#undo').onclick = undo;
   $('#hint').onclick = hint;
   $('#danger').onclick = () => { S.danger = !S.danger; render(); };
@@ -1339,9 +1515,28 @@ function wire() {
   $('#c-skip').onclick = () => { S.tut.on = false; hideCoach(); sizeBoard(); render(); toast('Tips off. Open the menu to turn them back on.'); };
   $('#modal').addEventListener('click', e => {
     const b = e.target.closest('[data-act]');
-    if (!b) { if (e.target.id === 'modal' && (modalKind === 'brief' || modalKind === 'menu')) { closeModal(); tutShow(); } return; }
+    if (S?.leaving) return;
+    if (!b) {
+      if (e.target.id === 'modal') {
+        if (S?.paused) resumeBattle();
+        else if (modalKind === 'brief' || modalKind === 'menu') { closeModal(); tutShow(); }
+      }
+      return;
+    }
     const a = b.dataset.act;
+    if (modalKind === 'pause') {
+      const armed = $('[data-confirm]', $('#modal-body'));
+      if (armed && armed !== b) { $('.tile-label', armed).textContent = armed.dataset.confirm; delete armed.dataset.confirm; }
+      if ((a === 'retry' || a === 'to-home') && !b.dataset.confirm) {
+        const label = $('.tile-label', b);
+        b.dataset.confirm = label.textContent;
+        label.textContent = a === 'retry' ? 'Tap again to restart' : 'Tap again to go home';
+        return;
+      }
+      if (a === 'retry' || a === 'to-home' || a === 'to-map') S.leaving = true;
+    }
     if (a === 'close') { closeModal(); if (S && S.tut) tutShow(); }
+    else if (a === 'resume') resumeBattle();
     else if (a === 'deploy') { const i = +b.dataset.i, L = LEVELS[i]; curtain('Mission ' + L.n, L.name, () => startBattle(i), { music: 'build' }); }
     else if (a === 'buy') buy(b.dataset.p);
     else if (a === 'close-shop') closeShop();
@@ -1351,10 +1546,20 @@ function wire() {
     else if (a === 'retry') { const i = S.li, L = LEVELS[i], sr = P.series[i] || { w: 0, l: 0 }; curtain('Mission ' + L.n + ' &middot; ' + L.name, L.bo === 3 ? 'Game ' + (sr.w + sr.l + 1) + ' of 3' : 'Try again', () => { closeModal(); S = null; startBattle(i); }, { music: 'build' }); }
     else if (a === 'next-level') { const i = S.li + 1, L = LEVELS[i]; curtain('Next stage', 'Mission ' + L.n + ': ' + L.name, () => { closeModal(); S = null; renderMap(); openBriefing(i); show('scr-map'); }, { cls: 'next', hold: 900, music: 'lift' }); }
     else if (a === 'rules') openRules();
-    else if (a === 'rules-back') openMenu();
-    else if (a === 'tips') { S.tut.on = !S.tut.on; if (S.tut.on) S.tut.i = 0; closeModal(); sizeBoard(); tutShow(); }
-    else if (a === 'sound') { P.muted = !P.muted; save(); closeModal(); MUSIC.sync(); }
-    else if (a === 'reset-ok') { P = { name: P.name, nation: P.nation, avatar: P.avatar, sidestep: 0, points: 0, inv: {}, stars: [], series: {}, muted: P.muted, seen: P.seen }; save(); closeModal(); renderTitle(); }
+    else if (a === 'rules-back') openMenu('rules');
+    else if (a === 'tips') { S.tut.on = !S.tut.on; if (S.tut.on) S.tut.i = 0; openMenu(a); }
+    else if (a === 'sound') { P.muted = !P.muted; save(); renderTitle(); openMenu(a); }
+    else if (a === 'music') { P.musicMuted = !P.musicMuted; save(); MUSIC.sync(); openMenu(a); }
+    else if (a === 'camera-reset') { resetBoardCamera(); toast('Camera reset.'); }
+    else if (a === 'settings-back') openSettings();
+    else if (a === 'mission-select') openDev();
+    else if (a === 'reset') {
+      openModal('<div class="menu"><h2>Reset progress?</h2><p class="story">This clears your stars, coins and powers. It cannot be undone.</p><div class="row"><button class="btn ghost" data-act="settings-back">Cancel</button><button class="btn danger" data-act="reset-ok">Reset everything</button></div></div>', 'menu');
+    }
+    else if (a === 'reset-ok') {
+      Object.assign(P, { sidestep: 0, points: 0, inv: {}, stars: [], series: {} });
+      save(); renderTitle(); openSettings();
+    }
     else if (a === 'dev-play') { const i = +b.dataset.i; closeModal(); S = null; startBattle(i, { dev: true }); }
     else if (a === 'dev-unlock') { LEVELS.forEach((_, i) => { P.stars[i] = P.stars[i] || 1; }); save(); toast('All missions unlocked.'); }
     else if (a === 'dev-points') { P.points += 200; save(); toast('+200 coins (applies to the next battle).'); }
@@ -1364,7 +1569,7 @@ function wire() {
     else if (a === 'brief-back') { BR.p--; renderBrief(); }
     else if (a === 'name-ok') { const v = ($('#name-input').value || '').trim(); if (!v) { $('#name-err').classList.remove('hidden'); $('#name-input').setAttribute('aria-invalid', 'true'); $('#name-input').focus(); return; } P.name = v.slice(0, 20); save(); openCountryStep(); }
     else if (a === 'nation-ok') {
-      save(); closeModal(); applyColor(); hudAvatar();
+      save(); closeModal(); applyColor();
       const cb = openNationSetup.then; openNationSetup.then = null; if (cb) cb();
     }
   });
@@ -1375,28 +1580,42 @@ function wire() {
     if (av) { P.avatar = { t: 'preset', i: +av.dataset.a }; $$('.avb').forEach(x => x.classList.toggle('on', x === av)); save(); }
   });
   $('#modal').addEventListener('change', e => { if (e.target.id === 'av-file') pickFile(e.target.files[0]); });
-  $('#btn-dev').onclick = openDev;
-  window.addEventListener('keydown', e => { if (e.key === 'Escape' && S && !$('#modal').classList.contains('hidden') && modalKind !== 'result') closeModal(); });
+  window.addEventListener('popstate', e => {
+    if (S?.paused && !S.leaving && !e.state?.cqPause) resumeBattle(true);
+  });
+  window.addEventListener('keydown', e => {
+    if (S?.paused && e.repeat && (e.key === 'Enter' || e.key === ' ')) e.preventDefault();
+    if (e.key !== 'Escape' || S?.leaving) return;
+    if (S?.paused) resumeBattle();
+    else if (modalKind === 'shop') closeShop();
+    else if (modalKind && modalKind !== 'result') closeModal();
+    else if (activeHudTip) hideHudTip();
+    else if (!$('#mission-card').hidden) { setMissionCard(false); $('#obj').focus(); }
+  });
 }
 
 /* ---------- install to home screen ---------- */
 let deferredInstall = null;
 const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-function syncInstallBtn() { $('#btn-install').classList.toggle('hidden', isStandalone() || !(deferredInstall || isIOS())); }
+function syncInstallBtn() { $('#btn-install').classList.toggle('hidden', isStandalone()); }
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; syncInstallBtn(); });
 window.addEventListener('appinstalled', () => { deferredInstall = null; syncInstallBtn(); toast('chesQwest is on your home screen.', 'gold'); });
 function installApp() {
   sfx('ui');
   if (deferredInstall) { const d = deferredInstall; deferredInstall = null; d.prompt(); d.userChoice.finally(syncInstallBtn); return; }
+  const guide = isIOS()
+    ? 'In Safari, tap <b>Share</b>, then <b>Add to Home Screen</b> and <b>Add</b>.'
+    : 'Open your browser menu and choose <b>Install app</b> or <b>Add to Home Screen</b> if available.';
   openModal('<div class="menu"><div class="eyebrow">Install</div><h2>Add to Home Screen</h2>' +
-    '<p class="fine">1. Tap the <b>Share</b> button in Safari (the square with an arrow).<br>2. Scroll down and tap <b>Add to Home Screen</b>.<br>3. Tap <b>Add</b>.</p>' +
+    '<p class="fine">' + guide + '</p>' +
     '<div class="row"><button class="btn primary" data-act="install-ok">Got it</button></div></div>', 'menu');
 }
 $('#btn-install').onclick = installApp; syncInstallBtn();
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
 
-MUSIC.muted = () => !!P.muted;
-load(); applyColor(); wire(); renderTitle(); show('scr-title');
-if (MUSIC.locked() && !P.muted) setTimeout(() => toast('Tap anywhere to start the soundtrack.', 'gold'), 700);
+MUSIC.muted = () => !!P.musicMuted;
+load();
+P.musicMuted ??= P.muted;
+applyColor(); wire(); renderTitle(); show('scr-title');
 window.CR = { get S() { return S; }, get P() { return P; }, startBattle, tapCell, enemyTurn, render, endBattle, openShop, buy, armPower, afterPlayerAction, tutNext, openBriefing, renderMap };
