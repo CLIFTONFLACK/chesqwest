@@ -31,7 +31,7 @@ Do not open `index.html` straight from disk. `ui.js` registers the service worke
 ## Quick start
 
 1. Start the server and open `http://localhost:8765/superpower/`.
-2. Click **Play**. The first time, the game asks for a username. Enter it and click **Continue**. Then pick a country and an avatar, and click **Take command**.
+2. Click **Play**. The first time, the game asks for a username. Enter it and click **Continue**. Then pick a country (or create your own, see Your country) and an avatar, and click **Take command**.
 3. On the mission map, tap the **Mission 1** badge. It is the one that pulses. Click **Next** twice to read the three briefing pages, then click **Deploy**.
 4. Tap one of your pawns (the pieces at the bottom of the board). Tap a green dot to move it.
 
@@ -50,6 +50,33 @@ The home screen is the first screen you see. It has three parts.
   - **Sound on** or **Sound off**. It turns sound effects and music off or on together. The label says **Sound off** only when both are off.
   - **Settings**. It opens the Settings sheet. See Settings below.
   - **Install**. It is hidden when the game already runs as an installed app. If the browser offers an install prompt, the button opens it. Otherwise it shows a short sheet. On iPhone and iPad, the sheet explains how to use **Add to Home Screen** in Safari.
+
+## Your country
+
+The country step comes after the username on your first play. You can change your country later. Tap your nation card on the mission map. The step has three kinds of choice:
+
+- **Preset countries.** Ten flags. Tap one to make it your country.
+- **Restore tile.** It shows only after you have saved a custom country, and only while a preset is selected. Tap it to go back to your custom country. Picking a preset does not delete the custom country.
+- **Create your own country.** Opens the editor below.
+
+### Create your own country
+
+The editor has these fields:
+
+- **Country name.** Required, up to 20 characters. The name is trimmed at both ends when you save. An empty name shows `Please enter a country name.` and does not save.
+- **Stripe direction.** Horizontal, vertical, diagonal or none. With none, the flag is one solid colour, and the stripe count is turned off.
+- **Stripe count.** 2, 3, 4 or 5 stripes. Each stripe has its own colour.
+- **Stripe colours.** Use the colour input for each stripe, or one of 12 swatches under it. With direction none, the one colour is the background.
+- **Emblem.** None, star, circle or cross. When you pick an emblem, a colour field for it appears.
+
+The preview updates as soon as you change a field. Tap **Save country** to keep the flag. The game returns you to the country list with your new country selected. The save stores the country as code `CUSTOM`, with its name and flag.
+
+Your army colour comes from the flag. The game uses the most saturated colour in the flag. The emblem colour counts too, when an emblem is set. If no colour has any saturation, for example white and black only, the game uses the first stripe colour. The symbols on your pieces turn white or dark, to suit how light the army colour is.
+
+The game checks your saved country when it loads:
+
+- A custom country needs a name and a valid flag. A valid flag has a direction, an emblem, and `#rrggbb` colours for its stripes and emblem. It has 2 to 5 stripes, or 1 colour when the direction is none. Extra colours beyond 5 are dropped. If the saved custom country fails the check, the game drops it.
+- If the saved country is neither a preset nor a valid custom country, the game uses the first preset, United States.
 
 ## Battle screen
 
@@ -82,7 +109,14 @@ Each of these four controls shows a short tip when it gets focus or when you tap
 
 ### Camera
 
-In 3D, drag the board to turn it and tilt it. With a board square focused, Shift and an arrow key turn or tilt it too. To reset the camera, hold the view button for about half a second, or use **Camera reset** in the pause menu. The reset returns the camera to no turn and a 24 degree tilt. The reset works from either view, but it has a visible effect only in 3D.
+In 3D, drag the board to turn it and tilt it. With reduced motion on, dragging does not turn the board. See Motion. With a board square focused, Shift and an arrow key turn or tilt it too. To reset the camera, hold the view button for about half a second, or use **Camera reset** in the pause menu. The reset returns the camera to no turn and a 24 degree tilt. The reset works from either view, but it has a visible effect only in 3D.
+
+### Your pieces
+
+Your pieces wear your flag. The flag is your country's flag, preset or custom. Enemy and ally armies keep their plain colours.
+
+- **2D.** Your pieces show the flag as their fill. Each has a light disc behind its symbol, so the symbol stays readable on any flag.
+- **3D.** The flag is a texture on the body of each of your pieces. Until the flag image loads, your pieces show the army colour.
 
 ## Pause menu
 
@@ -105,9 +139,11 @@ Restart, Home and Mission map end the battle in progress. They do not count as a
 
 ## Settings
 
-Open **Settings** from the home screen. The Settings sheet has two buttons.
+Open **Settings** from the home screen. The Settings sheet has **Reset progress**. For the owner, it also has **Mission select (test)**.
 
-- **Mission select (test).** It lists every mission. Tap a row to start that mission with the tips on. Above the list are three buttons:
+- **Mission select (test).** It shows only when the username is `clifton`. The check ignores capital letters and spaces at the start and end, so a name typed in capitals, or with extra spaces around it, also works. This is a browser-side convenience, not security. The check reads the name typed in your own browser, so anyone can type it and see the button. Do not rely on it to hide anything. The actions refuse to run for other names too.
+
+  It lists every mission. Tap a row to start that mission with the tips on. Above the list are three buttons:
   - **Unlock all** sets every mission to at least one star, so all missions unlock.
   - **+200 coins** adds 200 coins to your saved coins. It applies to the next battle you start.
   - **All powers x3** sets your saved powers to 3 of each. It applies to the next battle you start.
@@ -201,7 +237,7 @@ If an image is missing, the band shows its dark fallback colour and no picture. 
 2. Generate a new image from that entry. Make it a portrait PNG, 1024 by 1536 pixels. Keep the middle of the image quiet. The badges and the route sit there.
 3. Save the new PNG as `art/map/actNN.png`. Keep the old file if you want to go back.
 4. Convert the PNG to WebP at 768 by 1152 pixels. Save it as `superpower/img/map/actNN.webp`, and replace the old file. Check that the file is 768 by 1152 pixels.
-5. Bump the cache version in `superpower/sw.js`. The `V` constant is `cq-v21` now. Change it to a new value, such as `cq-v22`. The file comment says to bump `V` when a file changes.
+5. Bump the cache version in `superpower/sw.js`. The `V` constant is `cq-v23` now. Change it to a new value, such as `cq-v24`. The file comment says to bump `V` when a file changes.
 6. Open `http://localhost:8765/superpower/` and check the band. Check it in both the cleared and locked states.
 
 ### Add a theatre
@@ -595,7 +631,7 @@ Each computer army plans against the others as one opponent. `view` merges the a
 
 ## Saving progress
 
-Progress saves in your browser's `localStorage`, under the key `chessrisk.superpower.v2`. The save holds your username, country, avatar, coins, powers, Sidestep Orders, stars and the series score for each mission. Powers and Sidestep Orders are saved when you win a game. A save belongs to one browser and one address. `http://localhost:8765` and `http://localhost:8766` have separate saves.
+Progress saves in your browser's `localStorage`, under the key `chessrisk.superpower.v2`. The save holds your username, country, avatar, coins, powers, Sidestep Orders, stars and the series score for each mission. If you made a custom country, the save also holds its name and flag. Powers and Sidestep Orders are saved when you win a game. A save belongs to one browser and one address. `http://localhost:8765` and `http://localhost:8766` have separate saves.
 
 **Reset progress** clears stars, coins, powers, Sidestep Orders and series scores. It keeps your username, country, avatar and sound setting. The button is on the Settings sheet. See Settings.
 
@@ -609,6 +645,53 @@ The v1 save had 12 missions in six tiers of two. The migration uses only the fir
 - If only the first mission of a tier was cleared, the first three missions of the new confrontation get that star rating.
 
 The v1 tiers 5 and 6 are not migrated. Series scores are not migrated.
+
+## Motion
+
+The result screen, the briefing, the How to play cards and the Armory animate. Most of the motion runs only when the system does not ask for reduced motion. See Reduced motion below.
+
+### Result screen
+
+The result sheet opens after a short delay. The delay is 700 ms. It is 900 ms when the mission is cleared. The delay lets the last move play out before the sheet covers the board.
+
+On a win:
+
+- The title slams in, with a light sweep across it.
+- Up to three stars appear one after another. Each star has a ring that pulses once.
+- The reward rows arrive one after another. The coin amounts count up to their final values. The coin total counts from your old total to your new one.
+- A boss win adds a glow behind the title. Clearing the last mission uses a gold glow and a gold title.
+- Sparks fall across the sheet in your army colour and the colours of your flag. There are 36 sparks, or 60 for a boss or final win. The spark layer is removed when its animation ends.
+- The primary button glows. The sparks and the glow do not block the button. You can click it while they play.
+
+On a loss, the sheet fades in. It shows no sparks, no count-up and no reward rows.
+
+### Briefing and How to play
+
+- The **New on the front** page shows its news tiles one after another. Each icon pops as its tile arrives.
+- The **Your mission** page shows its stat tiles one after another. The star icons twinkle twice. The numbers in the mission text count up.
+- **How to play** shows its **What you can use** cards one after another. Their numbers count up.
+
+### Armory
+
+- When the Armory opens, its cards arrive one after another. A locked card shows a lock icon.
+- Buying a power highlights its card with a glow. The **Owned n/3** text and your coin count pop.
+- Tapping a locked card shakes its lock icon. The tap buys nothing.
+- Sidestep Orders is the last card. It follows the same arrival and purchase motion.
+
+### Reduced motion
+
+When the system asks for reduced motion (`prefers-reduced-motion: reduce`), the game:
+
+- shows no sparks on the result screen,
+- shows final numbers at once, with no count-up,
+- turns off the slide-in, the glow and the sweep effects. The stylesheet also shortens every remaining animation to one short run,
+- moves 3D pieces straight to their new square, with no slide,
+- does not turn the 3D board when you drag it. Dragging does nothing in this mode.
+- does not shake a locked card.
+
+If the setting changes while a result is open, the sparks and counts stop.
+
+Nothing waits for an animation before it lets you act. A button stays clickable while its animation plays.
 
 ## Tests
 
@@ -710,12 +793,20 @@ Balance for levels 29 to 100 is untuned. Treat the simulation as a smoke test on
 
 ### UI tests
 
-`tests/ui.test.js` loads the game in headless Chrome or Edge and checks the screens described in this README. It covers the home screen, the Settings sheet, the battle header, the Mission card, the camera reset, the pause menu and the opening of the Armory. It also checks the battle layout at two widths, 375 and 1280 pixels, in both 2D and 3D, with the tips on and off.
+`tests/ui.test.js` loads the game in headless Chrome or Edge and checks the screens described in this README. It covers:
+
+- the home screen and the Settings sheet, including the owner-only test tools. They must show for `clifton` (any case) and stay hidden, and refuse to run, for other names,
+- the country editor: the live preview, stripe direction, stripe count, emblem, saving a custom country, the army colour it sets, bad saved data, and the restore tile,
+- the flag on your 2D pieces, and that the enemy's pieces stay plain,
+- the battle header, the Mission card, the camera reset, and the pause menu, where Restart and Home each need a second tap,
+- the Armory: opening it, buying a power and its purchase highlight, and taps on a locked card,
+- the result screen, the stagger of the briefing tiles, stat tiles, How to play cards and Armory cards, and the motion checks, with normal motion and with reduced motion,
+- the battle layout at two widths, 375 and 1280 pixels, in both 2D and 3D, with the tips on and off.
 
 It needs:
 
 - **Node 22 or later.** The file uses the global `fetch` and `WebSocket`.
-- **Chrome or Edge.** The file looks for a browser in this order: the `CHROMIUM` environment variable, `C:/Program Files/Google/Chrome/Application/chrome.exe`, `C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe`, `/usr/bin/chromium`, and `/usr/bin/google-chrome`. Set `CHROMIUM` to use another browser.
+- **Chrome or Edge.** The file looks for a browser in this order: the `CHROMIUM` environment variable, `C:/Program Files/Google/Chrome/Application/chrome.exe`, `C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe`, `/usr/bin/chromium`, and `/usr/bin/google-chrome`. Set `CHROMIUM` to use another browser. If the file finds none of them, the run stops with `Set CHROMIUM to the path to Chrome or Edge.`
 
 The file uses only built-in Node modules, so you do not run `npm install`.
 
@@ -736,24 +827,28 @@ node tests/ui.test.js
 
 The run starts a local server for `superpower/` on a free port. It starts the browser headless, with a temporary profile, and runs the checks in the page. It deletes the temporary profile at the end.
 
+The run checks the motion twice. The first pass uses normal motion. The second pass emulates `prefers-reduced-motion: reduce`.
+
+The result sheet waits a short time before it opens. The game reads the test hook `window.CR.resultDelay`. When it is `null`, the wait is 700 ms, or 900 ms after a cleared mission. A number sets the wait in milliseconds. The test sets it to `null` to check the default wait, then to `0` so the result checks do not wait. You can set it the same way in the browser console to skip the wait.
+
 Each check prints one line that starts with `PASS` or `FAIL`. The last line gives the count, for example `N of M browser UI checks passed`. The process exits with code 1 when a check fails. Some checks end in `negative control`. Each one passes when the test rejects a wrong state, such as a disabled button that must not fire. If a negative control fails, the matching check can no longer tell the two states apart.
 
-The UI tests do not cover Hint, fog, buying powers in the Armory, or the 3D rendering itself. They check the layout numbers in the page, not the pixels.
+The UI tests do not cover Hint, fog, or the 3D rendering itself. They check the layout numbers in the page, not the pixels. They check that your 2D pieces carry the flag and that the army colour is set. They do not check how the 3D flag looks.
 
-The file also has a `JSDOM` option. Set `JSDOM` to the path of a jsdom package that you install yourself. The file does not install it. This mode runs only the interaction checks. It skips the layout checks, because jsdom has no layout engine.
+The file also has a `JSDOM` option. Set `JSDOM` to the path of a jsdom package that you install yourself. The file does not install it. This mode runs the interaction checks and the motion checks, with reduced motion off and on. It skips the viewport layout checks, because jsdom has no layout engine. It also skips the checks that need a real browser, such as the sparks cleanup and the hit test on the Next button. Its last line reads `N of M DOM interaction checks passed`.
 
 ## Files
 
-- `index.html`: the page. It loads `engine.js`, `data.js`, `music.js`, `lib/three.min.js`, `pieces3d.js`, then `ui.js`. The 3D board uses Three.js. `pieces3d.js` sets `window.CQ3D`, and `ui.js` uses it when it is there.
+- `index.html`: the page. It loads `engine.js`, `data.js`, `music.js`, `lib/three.min.js`, `pieces3d.js`, then `ui.js`. The 3D board uses Three.js. `pieces3d.js` sets `window.CQ3D`, and `ui.js` uses it when it is there. `CQ3D.setFlag` gives it the flag texture for your pieces.
 - `music.js`: the soundtrack player. It plays cues cut from one Mozart track, "One King Standing". Cues: `title` (home, from the first note), `map`, `build` (mission start), `battle` (quiet, low-pass, no voice, loops under the game), `lift` (next mission), `win`, `lose`. `ui.js` calls `MUSIC.play(name)`. The sound switch also mutes the music. Browsers need one tap before sound can start.
 - `audio/`: `cq-a.mp3` is the track from 0 to 95 s. `cq-b.mp3` is the track from 149 to 208 s. The cue times in `music.js` are seconds inside these files. The full track is `../soundtrack/00-main.mp3`. To change a cue, edit its times in `CUES`.
 - `engine.js`: rules, territory, income, ports, ice, Jets, clouds, radar towers, teams and extra armies, win checks and the computer's search. It has no DOM code.
 - `data.js`: the 100 missions, all built, the powers, and the tutorial steps.
-- `ui.js`: screens, the mission map, the board, turns, the Armory, fog, coach marks, results, and the save.
+- `ui.js`: screens, the country editor, the mission map, the board, turns, the Armory, fog, coach marks, results, the motion, and the save.
 - `style.css`: the styles. The sky theme is `.th-sky` in the palette section. The cloud and tower markers are at the end of the file. The violet, orange and teal styles are just above the mission map styles, which are the last section, from `Mission map: the journey` to the end of the file.
 - `img/map/`: the 15 theatre backdrops for the mission map, `act01.webp` to `act15.webp`. See The mission map.
 - `../art/map/`: the art brief (`BRIEF.md`) and the source PNGs. This folder is not served. It sits outside the web root.
-- `sw.js`: the service worker. `ui.js` registers it. Its cache name is `cq-v21`, in the constant `V`. It precaches the game files, `pieces3d.js`, `lib/three.min.js`, the 15 images in `img/map/`, the two audio files, the manifest, the two home-screen icons and the four files in `img/ui/`. Audio is cache first. Other requests are network first, with the cache as the offline fallback. Bump `V` when a file changes.
+- `sw.js`: the service worker. `ui.js` registers it. Its cache name is `cq-v23`, in the constant `V`. It precaches the game files, `pieces3d.js`, `lib/three.min.js`, the 15 images in `img/map/`, the two audio files, the manifest, the two home-screen icons and the four files in `img/ui/`. Audio is cache first. Other requests are network first, with the cache as the offline fallback. Bump `V` when a file changes.
 - `img/ui/`: the art for the home screen and the menus. `home-key-art.webp` is the home background. `logo.webp` and `logo.svg` are the home logo. `menu-icons.webp` is a sprite sheet for the icons on the pause menu, the home icon bar and the Settings sheet.
 - `manifest.webmanifest` and the icon files: home screen install.
 - `bg/`: one background image per theme name in `data.js` (meadow, desert, forest, alpine, steppe, world, sky).
@@ -921,6 +1016,8 @@ Run `node tests/levels.test.js --sim`, with `GAMES` and `FROM` set as shown unde
 - **A theatre band is dark and has no picture.** Its image file is missing, or the name is wrong. The file must be `superpower/img/map/actNN.webp`, with two digits. See The mission map.
 - **The mission map does not open after you edit `data.js`.** A mission with a missing `map`, or with no `news` list, stops `data.js` at load time. The browser console shows the error. The test run stops with the same error, so run `node tests/levels.test.js` to find the field.
 - **A violet, orange or teal piece does not move when you tap it.** You can select only your own pieces. The computer moves the other armies after your move. Teal is your ally in missions 93, 96, 97 and 99.
-- **Mission select (test)** is on the Settings sheet of the home screen. Unlock all sets every mission to at least one star. +200 coins and All powers x3 apply to the next battle you start. These buttons change your saved progress.
+- **Mission select (test)** is missing. It shows on the Settings sheet only when the username is `clifton` (any case, spaces trimmed). Any other name hides it. Unlock all sets every mission to at least one star. +200 coins and All powers x3 apply to the next battle you start. These buttons change your saved progress.
+- **The custom country is gone after a reload.** The saved custom country failed the check on load. It needs a name and a valid flag, and a `#rrggbb` colour for each stripe and emblem. The game then uses United States. See Your country.
+- **No sparks, count-up or 3D drag on the result or board.** Your system asks for reduced motion. See Reduced motion.
 - **Restart or Home does nothing on the first tap.** Both need a second tap. The first tap changes the label to "Tap again to restart" or "Tap again to go home".
 - **The view button says 2D on a 3D board.** The label shows the view you switch to, not the view you are in. See Battle screen.

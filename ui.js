@@ -18,6 +18,11 @@ function load() {
     const j = JSON.parse(raw || 'null');
     if (j && typeof j === 'object') {
       P = Object.assign(P, j);
+      P.nation = validNation(P.nation);
+      const savedCustom = validNation(P.customNation);
+      if (P.nation.code === 'CUSTOM') P.customNation = P.nation;
+      else if (savedCustom.code === 'CUSTOM') P.customNation = savedCustom;
+      else delete P.customNation;
       if (!Array.isArray(P.stars)) P.stars = [];
       if (!P.series || typeof P.series !== 'object') P.series = {};
       if (old) migrateV1();
@@ -50,17 +55,78 @@ const COUNTRIES = [
   { code: 'IL', name: 'Israel', c: '#58b4ff', rgb: '88,180,255' },
   { code: 'IR', name: 'Iran', c: '#45c777', rgb: '69,199,119' }
 ];
-const country = () => COUNTRIES.find(c => c.code === P.nation.code) || COUNTRIES[0];
+const FLAG_DIRECTIONS = ['horizontal', 'vertical', 'diagonal', 'none'];
+const FLAG_EMBLEMS = ['none', 'star', 'circle', 'cross'];
+const FLAG_PALETTE = ['#ffffff', '#101825', '#ef4444', '#f97316', '#facc15', '#84cc16',
+  '#16a34a', '#0d9488', '#38bdf8', '#2563eb', '#7c3aed', '#db2777'];
+const DEFAULT_FLAG = { direction: 'horizontal', colours: ['#2563eb', '#ffffff'], emblem: 'none', emblemColour: '#facc15' };
+const isFlagColour = c => typeof c === 'string' && c.length === 7 && /^#[0-9a-f]{6}$/i.test(c);
+const escapeHTML = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+function validFlag(flag) {
+  if (!flag || !FLAG_DIRECTIONS.includes(flag.direction) || !FLAG_EMBLEMS.includes(flag.emblem) ||
+      !Array.isArray(flag.colours) || !isFlagColour(flag.emblemColour)) return null;
+  const { direction, emblem, emblemColour } = flag;
+  const colours = flag.colours.slice(0, direction === 'none' ? 1 : 5);
+  if (colours.length < (direction === 'none' ? 1 : 2) || !colours.every(isFlagColour)) return null;
+  return { direction, colours, emblem, emblemColour };
+}
+function validNation(nation) {
+  const code = typeof nation === 'string' ? nation : nation?.code;
+  if (code === 'CUSTOM') {
+    const name = typeof nation.name === 'string' ? nation.name.trim().slice(0, 20) : '';
+    const flag = validFlag(nation.flag);
+    if (name && flag) return { code, name, flag };
+  }
+  return { code: (COUNTRIES.find(c => c.code === code) || COUNTRIES[0]).code };
+}
+const country = () => P.nation.code === 'CUSTOM' ? P.nation : COUNTRIES.find(c => c.code === P.nation.code) || COUNTRIES[0];
+function flagAccent(flag) {
+  const colours = flag.emblem === 'none' ? flag.colours : [...flag.colours, flag.emblemColour];
+  let accent, channels, best = -1;
+  for (const c of colours) {
+    const rgb = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+    const min = Math.min(...rgb), max = Math.max(...rgb);
+    const saturation = max === min ? 0 : (max - min) / (255 - Math.abs(max + min - 255));
+    if (saturation > best) { best = saturation; accent = c; channels = rgb; }
+  }
+  const [r, g, b] = channels.map(byte => {
+    const channel = byte / 255;
+    return channel <= .04045 ? channel / 12.92 : ((channel + .055) / 1.055) ** 2.4;
+  });
+  const light = .2126 * r + .7152 * g + .0722 * b;
+  return { c: accent, rgb: channels.join(','), ink: light < .21 ? '#fff' : '#0d1620' };
+}
+/* Test tools are for the owner only. This is a convenience gate in the browser, not security: anyone can type the name. */
+const isOwner = () => String(P.name || '').trim().toLowerCase() === 'clifton';
 function applyColor() {
-  const s = country(), r = document.documentElement.style;
-  r.setProperty('--me', s.c); r.setProperty('--me-rgb', s.rgb); r.setProperty('--me-ink', '#0d1620');
+  const nation = country(), s = nation.flag ? flagAccent(nation.flag) : nation, r = document.documentElement.style;
+  r.setProperty('--me', s.c); r.setProperty('--me-rgb', s.rgb); r.setProperty('--me-ink', s.ink || '#0d1620');
+  r.setProperty('--me-label', s.ink === '#fff' ? '#dce7f0' : s.c);
+  const flag = 'data:image/svg+xml,' + encodeURIComponent(flagSVG(nation.code));
+  r.setProperty('--me-flag', 'url("' + flag + '")');
+  window.CQ3D?.setFlag?.(flag);
 }
 function starPath(cx, cy, R, r) { let d = ''; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r : R; d += (i ? 'L' : 'M') + (cx + q * Math.cos(a)).toFixed(1) + ' ' + (cy + q * Math.sin(a)).toFixed(1); } return d + 'Z'; }
-function flagSVG(code) {
+function flagSVG(code, custom = P.nation.flag) {
   const hs = cols => cols.map((c, i) => '<rect y="' + (i * 40 / cols.length) + '" width="60" height="' + (40 / cols.length + .5) + '" fill="' + c + '"/>').join('');
-  const vs = cols => cols.map((c, i) => '<rect x="' + (i * 20) + '" width="20.5" height="40" fill="' + c + '"/>').join('');
+  const vs = cols => cols.map((c, i) => '<rect x="' + (i * 60 / cols.length) + '" width="' + (60 / cols.length + .5) + '" height="40" fill="' + c + '"/>').join('');
   let b = '';
-  if (code === 'US') { for (let i = 0; i < 7; i++) b += '<rect y="' + (i * 40 / 7) + '" width="60" height="' + (40 / 7 + .3) + '" fill="' + (i % 2 ? '#fff' : '#b22234') + '"/>'; b += '<rect width="27" height="22" fill="#3c3b6e"/>'; }
+  if (code === 'CUSTOM') {
+    const flag = validFlag(custom);
+    if (!flag) return flagSVG(COUNTRIES[0].code);
+    const { direction, colours, emblem, emblemColour } = flag;
+    if (direction === 'vertical') b = vs(colours);
+    else if (direction === 'diagonal') {
+      b = colours.map((c, i) => {
+        const x = 100 * i / colours.length, end = 100 * (i + 1) / colours.length + .25;
+        return '<path d="M' + x + ' 0H' + end + 'L' + (end - 40) + ' 40H' + (x - 40) + 'Z" fill="' + c + '"/>';
+      }).join('');
+    } else b = hs(colours);
+    if (emblem === 'star') b += '<path d="' + starPath(30, 20, 11, 4.7) + '" fill="' + emblemColour + '"/>';
+    else if (emblem === 'circle') b += '<circle cx="30" cy="20" r="9" fill="' + emblemColour + '"/>';
+    else if (emblem === 'cross') b += '<path d="M30 9v22M19 20h22" stroke="' + emblemColour + '" stroke-width="5"/>';
+  }
+  else if (code === 'US') { for (let i = 0; i < 7; i++) b += '<rect y="' + (i * 40 / 7) + '" width="60" height="' + (40 / 7 + .3) + '" fill="' + (i % 2 ? '#fff' : '#b22234') + '"/>'; b += '<rect width="27" height="22" fill="#3c3b6e"/>'; }
   else if (code === 'GB') b = '<rect width="60" height="40" fill="#012169"/><path d="M0 0L60 40M60 0L0 40" stroke="#fff" stroke-width="7"/><path d="M0 0L60 40M60 0L0 40" stroke="#c8102e" stroke-width="2.5"/><path d="M30 0v40M0 20h60" stroke="#fff" stroke-width="11"/><path d="M30 0v40M0 20h60" stroke="#c8102e" stroke-width="6"/>';
   else if (code === 'FR') b = vs(['#002395', '#fff', '#ed2939']);
   else if (code === 'DE') b = hs(['#000', '#dd0000', '#ffce00']);
@@ -70,7 +136,7 @@ function flagSVG(code) {
   else if (code === 'JP') b = '<rect width="60" height="40" fill="#fff"/><circle cx="30" cy="20" r="11" fill="#bc002d"/>';
   else if (code === 'IL') b = '<rect width="60" height="40" fill="#fff"/><rect y="4" width="60" height="5" fill="#0038b8"/><rect y="31" width="60" height="5" fill="#0038b8"/><path d="M30 12l6 10.4H24zM30 28l-6-10.4h12z" fill="none" stroke="#0038b8" stroke-width="1.6"/>';
   else if (code === 'IR') b = hs(['#239f40', '#fff', '#da0000']);
-  return '<svg class="flag" viewBox="0 0 60 40" preserveAspectRatio="none">' + b + '</svg>';
+  return '<svg class="flag" xmlns="http://www.w3.org/2000/svg" width="60" height="40" viewBox="0 0 60 40" preserveAspectRatio="none">' + b + '</svg>';
 }
 const SKIN = ['#f1c9a5', '#d9a273', '#a8714a', '#6f4630', '#f7d9c4', '#c58c5f', '#8a5a3a', '#e8b98f'];
 const AVATARS = [
@@ -233,7 +299,61 @@ function show(id) {
   if (id === 'scr-title') MUSIC.play('title'); else if (id === 'scr-map') MUSIC.play('map');
 }
 let modalKind = '';
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+let stopCounts = null;
+function stopModalMotion() {
+  stopCounts?.();
+  stopCounts = null;
+  $('.result-sparks', $('#modal'))?.remove();
+}
+if (reducedMotion.addEventListener) reducedMotion.addEventListener('change', e => { if (e.matches) stopModalMotion(); });
+
+function countValue(value, from = 0, prefix = '') {
+  const digits = prefix.length + Math.max(String(from).length, String(value).length);
+  return '<span class="motion-count" style="min-width:' + digits + 'ch" data-from="' + from + '" data-prefix="' + prefix + '">' +
+    '<span class="count-value">' + prefix + value + '</span></span>';
+}
+
+const countBriefNumbers = text => text.replace(/(^|\s)([1-9]\d*)(?=[.,;!?:]?(?:\s|$))/g,
+  (_, space, value) => space + countValue(value));
+
+function startModalCounts(delay, stagger) {
+  if (reducedMotion.matches) return;
+  const counts = $$('.motion-count', $('#modal-body')).flatMap((el, i) => {
+    const value = $('.count-value', el), from = +el.dataset.from, prefix = el.dataset.prefix;
+    const to = Number(value.textContent.slice(prefix.length));
+    if (from === to) return [];
+    const display = h('span', 'count-display');
+    display.setAttribute('aria-hidden', 'true');
+    display.textContent = prefix + from;
+    el.appendChild(display);
+    return [{ display, from, to, prefix, delay: delay + i * stagger }];
+  });
+  if (!counts.length) return;
+  const start = performance.now();
+  let frame = requestAnimationFrame(tick);
+  stopCounts = () => {
+    cancelAnimationFrame(frame);
+    counts.forEach(({ display }) => display.remove());
+    stopCounts = null;
+  };
+  function tick(now) {
+    let active = false;
+    for (const { display, from, to, prefix, delay } of counts) {
+      if (!display.parentNode) continue;
+      const progress = Math.max(0, (now - start - delay) / 680);
+      if (progress >= 1) { display.remove(); continue; }
+      active = true;
+      const text = prefix + Math.round(from + (to - from) * (1 - (1 - progress) ** 3));
+      if (display.textContent !== text) display.textContent = text;
+    }
+    if (active) frame = requestAnimationFrame(tick);
+    else stopCounts = null;
+  }
+}
+
 function openModal(html, kind) {
+  stopModalMotion();
   $('#modal-body').innerHTML = html; $('#modal').classList.remove('hidden'); modalKind = kind || ''; $('#modal-body').dataset.kind = modalKind;
   const sheet = $('#modal-body');
   sheet.removeAttribute('aria-labelledby');
@@ -252,6 +372,7 @@ function openModal(html, kind) {
   $('#modal-body').scrollTop = 0;
 }
 function closeModal() {
+  stopModalMotion();
   $('#modal').classList.add('hidden'); $('#modal-body').innerHTML = ''; modalKind = '';
   if (S?.paused && history.state?.cqPause) history.back();
   const home = $('#scr-title');
@@ -315,16 +436,26 @@ function loader(cb, ms) {
   document.body.appendChild(el); sfx('whoosh');
   setTimeout(() => { try { cb && cb(); } finally { setTimeout(() => el.classList.add('out'), 120); setTimeout(() => el.remove(), 480); } }, ms);
 }
-/* Level cleared fanfare: rays, confetti and a big banner over everything. */
-function fanfare(title, sub, big) {
-  const el = h('div', 'fanfare' + (big ? ' big' : ''));
-  let conf = '';
-  const cols = ['var(--me)', '#ffd24a', '#fff', 'var(--foe)', '#28c878'];
-  for (let i = 0; i < (big ? 90 : 60); i++) conf += '<i style="--x:' + (Math.random() * 100).toFixed(1) + '%;--r:' + Math.round(Math.random() * 720 - 360) + 'deg;--d:' + (Math.random() * .6).toFixed(2) + 's;--t:' + (1.8 + Math.random() * 1.6).toFixed(2) + 's;--c:' + cols[i % cols.length] + ';--w:' + (6 + Math.round(Math.random() * 6)) + 'px"></i>';
-  el.innerHTML = '<div class="rays"></div><div class="confetti">' + conf + '</div><div class="fbanner"><div class="eyebrow">' + sub + '</div><h2>' + title + '</h2></div>';
-  document.body.appendChild(el); sfx('fanfare');
-  setTimeout(() => el.classList.add('out'), big ? 3600 : 2600);
-  setTimeout(() => el.remove(), big ? 4100 : 3100);
+function resultSparks(big) {
+  if (reducedMotion.matches) return;
+  const layer = h('div', 'result-sparks');
+  layer.setAttribute('aria-hidden', 'true');
+  const flagColours = [...flagSVG(country().code).matchAll(/(?:fill|stroke)="(#[\da-f]{3,8})"/gi)].map(m => m[1]);
+  const colours = [...new Set(['var(--me)', ...flagColours])];
+  for (let i = 0; i < (big ? 60 : 36); i++) {
+    const spark = h('i'), side = i % 2 ? 1 : -1;
+    spark.style.setProperty('--x', side === 1 ? '8%' : '92%');
+    spark.style.setProperty('--y', (28 + Math.random() * 34) + '%');
+    spark.style.setProperty('--dx', (side * (8 + Math.random() * 39)) + 'vw');
+    spark.style.setProperty('--rise', (-10 - Math.random() * 23) + 'vh');
+    spark.style.setProperty('--fall', (9 + Math.random() * 29) + 'vh');
+    spark.style.setProperty('--spin', (side * (90 + Math.random() * 420)) + 'deg');
+    spark.style.setProperty('--d', ((big && i >= 36 ? .42 : 0) + Math.random() * .24) + 's');
+    spark.style.setProperty('--c', colours[i % colours.length]);
+    layer.appendChild(spark);
+  }
+  layer.addEventListener('animationend', e => { if (e.target === layer) layer.remove(); });
+  $('#modal').appendChild(layer);
 }
 
 /* ---------- mini board and news icons ---------- */
@@ -365,11 +496,17 @@ function renderTitle() {
   $('#snd-ic').innerHTML = ic(silent ? 'mute' : 'sound');
   $('#btn-sound').setAttribute('aria-pressed', String(!silent));
 }
+function renderNationCard() {
+  const { code, name } = country();
+  $('#nation-name').innerHTML = '<span class="lg">' + escapeHTML(name) + '</span>' +
+    (code === 'CUSTOM' ? '' : '<span class="sh">' + escapeHTML({ US: 'USA', GB: 'UK' }[code] || name) + '</span>');
+  $('#nation-who').textContent = P.name ? P.name + ' \u00b7 Military Architect' : 'Military Architect';
+  $('#nation-flag').innerHTML = flagSVG(code);
+  $('#nation-av').innerHTML = avatarHTML();
+}
 function renderMap() {
   const cleared = P.stars.filter(s => s > 0).length;
-  $('#nation-name').innerHTML = '<span class="lg">' + country().name + '</span><span class="sh">' + ({ US: 'USA', GB: 'UK' }[country().code] || country().name) + '</span>'; $('#nation-who').textContent = P.name ? P.name + ' \u00b7 Military Architect' : 'Military Architect';
-  $('#nation-flag').innerHTML = flagSVG(country().code);
-  $('#nation-av').innerHTML = avatarHTML();
+  renderNationCard();
   $('#rank-name').textContent = RANKS[Math.min(Math.floor(cleared / 14), 6)];
   $('#map-pts').textContent = P.points;
   $('#rank-bar').innerHTML = LEVELS.map((_, i) => '<i class="' + (P.stars[i] > 0 ? 'on' : '') + '"></i>').join('');
@@ -434,15 +571,16 @@ function renderBrief() {
     body = '<div class="bpage"><div class="bk">New on the front</div><div class="tiles">' + L.news.slice(0, 3).map((n, k) =>
       '<div class="tile" style="--i:' + k + '">' + newsIcon(n.k) + '<span><b>' + n.t + '</b><small>' + firstSentence(n.d) + '</small></span></div>').join('') + '</div></div>';
   } else {
-    body = '<div class="bpage"><div class="bk">Your mission</div><p class="goalhit">' + L.goalShort + '</p>' +
-      '<div class="stats"><div class="stat series">' + (L.bo === 3 ? '<b>Best of 3</b><span>Win 2 games</span>' : '<b>One game</b><span>Win to clear it</span>') + '</div>' +
-      '<div class="stat"><b>' + ic('star') + ' ' + L.bonus.turns + '</b><span>turns or fewer</span></div>' +
-      '<div class="stat"><b>' + ic('star') + ' ' + L.bonus.loss + '</b><span>piece' + (L.bonus.loss === 1 ? '' : 's') + ' lost or fewer</span></div></div></div>';
+    body = '<div class="bpage"><div class="bk">Your mission</div><p class="goalhit">' + countBriefNumbers(L.goalShort) + '</p>' +
+      '<div class="stats"><div class="stat series" style="--i:0">' + (L.bo === 3 ? '<b><span>Best of ' + countValue(L.bo) + '</span></b><span>Win ' + countValue(2) + ' games</span>' : '<b>One game</b><span>Win to clear it</span>') + '</div>' +
+      '<div class="stat" style="--i:1"><b>' + ic('star') + ' ' + countValue(L.bonus.turns) + '</b><span>turns or fewer</span></div>' +
+      '<div class="stat" style="--i:2"><b>' + ic('star') + ' ' + countValue(L.bonus.loss) + '</b><span>piece' + (L.bonus.loss === 1 ? '' : 's') + ' lost or fewer</span></div></div></div>';
   }
   const nxt = p < tot - 1 ? '<button class="btn primary" data-act="brief-next">Next</button>' : '<button class="btn primary" data-act="deploy" data-i="' + BR.i + '">Deploy</button>';
   const bk = p === 0 ? '<button class="btn ghost" data-act="close">Back</button>' : '<button class="btn ghost" data-act="brief-back">Back</button>';
   openModal('<div class="brief"><div class="bhero" data-theme="' + L.theme + '"><div class="bh-top"><span class="bh-num">Mission ' + (L.n < 10 ? '0' : '') + L.n + '<small> / ' + TOTAL_LEVELS + '</small></span></div>' + '<div class="bh-bot"><h2 class="bname">' + L.name + '</h2><div class="bsub">' + L.sub + '</div>' + dots + '</div></div>' + body +
     '<div class="row">' + bk + nxt + '</div></div>', 'brief');
+  if (p === 2) startModalCounts(120, 80);
 }
 
 function openNationSetup(then) {
@@ -458,7 +596,11 @@ function openNameStep() {
   setTimeout(() => { const e = $('#name-input'); if (e) e.focus(); }, 50);
 }
 function openCountryStep() {
-  const flags = COUNTRIES.map(c => '<button class="ctry' + (c.code === P.nation.code ? ' on' : '') + '" data-c="' + c.code + '" aria-label="' + c.name + '">' + flagSVG(c.code) + '<span>' + c.name + '</span></button>').join('');
+  const custom = P.nation.code === 'CUSTOM';
+  const flags = COUNTRIES.map(c => '<button class="ctry' + (c.code === P.nation.code ? ' on' : '') + '" data-c="' + c.code + '" aria-label="' + c.name + '">' + flagSVG(c.code) + '<span>' + c.name + '</span></button>').join('') +
+    (!custom && P.customNation ? '<button type="button" class="ctry" data-restore="custom" aria-label="' + escapeHTML(P.customNation.name) + '">' + flagSVG('CUSTOM', P.customNation.flag) + '<span>' + escapeHTML(P.customNation.name) + '</span></button>' : '') +
+    '<button type="button" class="ctry ctry-custom' + (custom ? ' on' : '') + '" data-act="custom-country">' +
+    (custom ? flagSVG('CUSTOM') + '<span>' + escapeHTML(P.nation.name) + '</span><small>Edit</small>' : ic('plus') + '<span>Create your own country</span>') + '</button>';
   const avs = AVATARS.map((_, k) => '<button class="avb' + (P.avatar.t === 'preset' && P.avatar.i === k ? ' on' : '') + '" data-a="' + k + '" aria-label="Avatar ' + (k + 1) + '">' + avatarSVG(k) + '</button>').join('');
   const nm = P.name.replace(/[<>&"]/g, '');
   openModal('<div class="setup"><div class="eyebrow">Command briefing</div><h2>Welcome ' + nm + ', our newest Military Architect.</h2><p class="story">Choose your Nation and build a Superpower.</p>' +
@@ -466,6 +608,67 @@ function openCountryStep() {
     '<label>Your avatar</label><div class="avgrid">' + avs + '<label class="avb up' + (P.avatar.t === 'img' ? ' on' : '') + '" for="av-file"><span id="av-up-prev">' + (P.avatar.t === 'img' ? '<img alt="" src="' + P.avatar.d + '">' : ic('plus')) + '</span><em>Upload</em></label></div>' +
     '<input id="av-file" type="file" accept="image/*" class="hidden">' +
     '<div class="row"><button class="btn primary" data-act="nation-ok">Take command</button></div></div>', 'setup');
+}
+function openCustomCountry() {
+  const flag = P.nation.flag || DEFAULT_FLAG;
+  const options = (values, selected) => values.map(value => '<option' + (value === selected ? ' selected' : '') + ' value="' + value + '">' +
+    (typeof value === 'string' ? value[0].toUpperCase() + value.slice(1) : value) + '</option>').join('');
+  const swatches = FLAG_PALETTE.map(colour => '<button type="button" data-colour="' + colour + '" style="--swatch:' + colour +
+    '" aria-label="Use ' + colour + '"></button>').join('');
+  const picker = (id, label, colour) => '<fieldset class="flag-colour"><legend>' + label + '</legend><div>' +
+    '<input type="color" id="' + id + '" aria-label="' + label + '" value="' + colour + '">' + swatches + '</div></fieldset>';
+  const stripes = Array.from({ length: 5 }, (_, i) => picker('flag-stripe-' + i, 'Stripe ' + (i + 1), flag.colours[i] || FLAG_PALETTE[i + 2]));
+  openModal('<form id="custom-country" class="setup"><div class="eyebrow">Command briefing</div><h2>Create your own country</h2>' +
+    '<label for="custom-name">Country name</label><input id="custom-name" required maxlength="20" autocomplete="off" aria-describedby="custom-name-err">' +
+    '<p id="custom-name-err" class="ferr hidden" role="alert">Please enter a country name.</p>' +
+    '<div id="flag-preview" role="img" aria-label="Flag preview"></div>' +
+    '<div class="flag-fields"><label for="flag-direction">Stripe direction</label><select id="flag-direction">' + options(FLAG_DIRECTIONS, flag.direction) + '</select>' +
+    '<label for="flag-count">Stripe count</label><select id="flag-count">' + options([2, 3, 4, 5], Math.max(2, flag.colours.length)) + '</select>' +
+    stripes.join('') + '<label for="flag-emblem">Emblem</label><select id="flag-emblem">' + options(FLAG_EMBLEMS, flag.emblem) + '</select>' +
+    picker('flag-emblem-colour', 'Emblem colour', flag.emblemColour) + '</div>' +
+    '<div class="row"><button type="button" class="btn ghost" data-act="country-back">Back</button><button class="btn primary" type="submit">Save country</button></div></form>', 'setup');
+  const form = $('#custom-country'), name = $('#custom-name', form);
+  const direction = $('#flag-direction', form), count = $('#flag-count', form), emblem = $('#flag-emblem', form);
+  const stripeInputs = stripes.map((_, i) => $('#flag-stripe-' + i, form));
+  const emblemColour = $('#flag-emblem-colour', form);
+  name.value = P.nation.code === 'CUSTOM' ? P.nation.name : '';
+  const readFlag = () => ({
+    direction: direction.value, emblem: emblem.value, emblemColour: emblemColour.value,
+    colours: stripeInputs.slice(0, direction.value === 'none' ? 1 : clamp(Number(count.value) || 2, 2, 5)).map(input => input.value)
+  });
+  const preview = () => {
+    const draft = readFlag();
+    count.disabled = draft.direction === 'none';
+    stripeInputs.forEach((input, i) => { input.closest('fieldset').hidden = i >= draft.colours.length; });
+    $('legend', stripeInputs[0].closest('fieldset')).textContent = count.disabled ? 'Background colour' : 'Stripe 1';
+    stripeInputs[0].setAttribute('aria-label', count.disabled ? 'Background colour' : 'Stripe 1');
+    emblemColour.closest('fieldset').hidden = draft.emblem === 'none';
+    $('#flag-preview', form).innerHTML = flagSVG('CUSTOM', draft);
+  };
+  form.addEventListener('click', e => {
+    const swatch = e.target.closest('[data-colour]');
+    if (!swatch) return;
+    $('input', swatch.closest('fieldset')).value = swatch.dataset.colour;
+    preview();
+  });
+  form.addEventListener('input', e => { if (e.target !== name) preview(); });
+  form.addEventListener('change', e => { if (e.target !== name) preview(); });
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    const nation = validNation({ code: 'CUSTOM', name: name.value, flag: readFlag() });
+    if (nation.code !== 'CUSTOM') {
+      $('#custom-name-err', form).classList.remove('hidden');
+      name.setAttribute('aria-invalid', 'true');
+      name.focus();
+      return;
+    }
+    P.nation = nation;
+    P.customNation = nation;
+    save(); applyColor(); renderNationCard(); openCountryStep();
+    $('[data-act="custom-country"]').focus();
+  });
+  preview();
+  name.focus();
 }
 function pickFile(file) {
   if (!file) return;
@@ -550,7 +753,6 @@ function buildBoard() {
 }
 
 const DEFAULT_BOARD_CAM = { yaw: 0, tilt: 24 };
-const reducedBoardMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 let boardCam = DEFAULT_BOARD_CAM;
 let boardDrag = null, suppressBoardClick = false;
 
@@ -662,7 +864,7 @@ function moveBoardDrag(e) {
   if (!suppressBoardClick && Math.hypot(dx, dy) <= 8) return;
   suppressBoardClick = true;
   const board = $('#board');
-  if (board.dataset.view !== '3d' || reducedBoardMotion.matches) return;
+  if (board.dataset.view !== '3d' || reducedMotion.matches) return;
   if (e.type === 'pointermove' && !board.hasPointerCapture(e.pointerId)) board.setPointerCapture(e.pointerId);
   board.classList.add('orbiting');
   setBoardCamera(boardDrag.cam.yaw + dx * .5, boardDrag.cam.tilt - dy * .35);
@@ -757,10 +959,12 @@ function render() {
       $('#pc-layer').appendChild(n); S.nodes.set(id, n);
       n.style.setProperty('--x', i % W); n.style.setProperty('--y', (i / W) | 0);
     }
-    if (n.dataset.t !== String(t)) {
-      if (n.dataset.t) { n.classList.add('flash'); setTimeout(() => n.classList.remove('flash'), 700); }
+    if (n.dataset.t !== String(t) || n.dataset.side !== String(s)) {
+      if (n.dataset.t && n.dataset.t !== String(t)) { n.classList.add('flash'); setTimeout(() => n.classList.remove('flash'), 700); }
       n.dataset.t = t;
-      n.firstChild.innerHTML = pieceSVG(TK[t]) + '<span class="token-rim" aria-hidden="true"></span>';
+      n.dataset.side = s;
+      n.firstChild.innerHTML = (s === 1 ? '<span class="piece-flag" aria-hidden="true"></span>' : '') +
+        pieceSVG(TK[t]) + '<span class="token-rim" aria-hidden="true"></span>';
     }
     n.className = n.className.replace(/\b(s[1-5]|fog|shield|danger|mover|sel)\b/g, '').replace(/\s+/g, ' ').trim();
     n.classList.add('s' + s);
@@ -1150,18 +1354,18 @@ function applyPower(k, i) {
   const w = winner(st, S.L); if (w) endBattle(w);
 }
 
-function openShop() {
-  if (!S) return;
+function openShop(purchase = '') {
+  if (!S || S.paused) return;
   const L = S.L;
-  const cards = POWER_ORDER.map(k => {
+  const cards = POWER_ORDER.map((k, i) => {
     const p = POWERS[k], n = S.inv[k] || 0, locked = !powerOn(k, L);
-    return '<div class="shopcard' + (locked ? ' locked' : '') + '" id="shop-' + k + '"><span class="pi">' + ic(locked ? 'lock' : p.icon) + '</span>' +
+    return '<div class="shopcard' + (locked ? ' locked' : '') + (purchase === k ? ' purchased' : '') + '" id="shop-' + k + '" style="--i:' + i + '"><span class="pi">' + ic(locked ? 'lock' : p.icon) + '</span>' +
       '<span class="pd"><b>' + p.name + '</b><small>' + (locked ? 'Unlocks in Mission ' + p.at : p.desc) + '</small></span>' +
       (locked ? '' : '<span class="pb"><em>Owned ' + n + '/3</em><button class="btn small" data-act="buy" data-p="' + k + '"' + (S.wallet < p.cost || n >= 3 ? ' disabled' : '') + '>Buy ' + p.cost + '</button></span>') + '</div>';
   }).join('');
   const ssOwn = !!S.st.sidestep[1];
-  const ssCard = '<div class="shopcard" id="shop-sidestep"><span class="pi">' + ic('up') + '</span><span class="pd"><b>Sidestep Orders</b><small>Permanent. A pawn that cannot move forward may step sideways onto empty land.</small></span><span class="pb"><em>' + (ssOwn ? 'Owned' : 'Upgrade') + '</em><button class="btn small" data-act="buy-ss"' + (ssOwn || S.wallet < SS_COST ? ' disabled' : '') + '>' + (ssOwn ? 'Owned' : 'Buy ' + SS_COST) + '</button></span></div>';
-  openModal('<div class="shop"><div class="eyebrow">Spend your coins</div><h2>The Armory</h2><div class="wallet">' + ic('coin') + '<b>' + S.wallet + '</b> coins</div>' +
+  const ssCard = '<div class="shopcard' + (purchase === 'sidestep' ? ' purchased' : '') + '" id="shop-sidestep" style="--i:' + POWER_ORDER.length + '"><span class="pi">' + ic('up') + '</span><span class="pd"><b>Sidestep Orders</b><small>Permanent. A pawn that cannot move forward may step sideways onto empty land.</small></span><span class="pb"><em>' + (ssOwn ? 'Owned' : 'Upgrade') + '</em><button class="btn small" data-act="buy-ss"' + (ssOwn || S.wallet < SS_COST ? ' disabled' : '') + '>' + (ssOwn ? 'Owned' : 'Buy ' + SS_COST) + '</button></span></div>';
+  openModal('<div class="shop' + (purchase ? ' purchase-update' : '') + '"><div class="eyebrow">Spend your coins</div><h2>The Armory</h2><div class="wallet">' + ic('coin') + '<b>' + S.wallet + '</b> coins</div>' +
     '<div class="shoplist">' + cards + ssCard + '</div><p class="fine">Use one Power per turn. Powers do not use up your move. Keep up to 3 of each.</p>' +
     '<div class="row"><button class="btn primary" id="shop-close" data-act="close-shop">Done</button></div></div>', 'shop');
   tutEvent('armory-open'); tutShow();
@@ -1169,15 +1373,15 @@ function openShop() {
 const SS_COST = 30;
 function buySS() {
   if (S.st.sidestep[1] || S.wallet < SS_COST) return;
-  S.wallet -= SS_COST; S.st.sidestep[1] = 1; sfx('coin'); hud(); openShopKeep(); toast('Sidestep Orders bought. Blocked pawns can step sideways.');
+  S.wallet -= SS_COST; S.st.sidestep[1] = 1; sfx('coin'); hud(); openShopKeep('sidestep'); toast('Sidestep Orders bought. Blocked pawns can step sideways.');
 }
 function buy(k) {
   const p = POWERS[k];
   if (S.wallet < p.cost || (S.inv[k] || 0) >= 3) return;
   S.wallet -= p.cost; S.inv[k] = (S.inv[k] || 0) + 1; sfx('coin');
-  hud(); openShopKeep(); tutEvent('buy:' + k);
+  hud(); openShopKeep(k); tutEvent('buy:' + k);
 }
-function openShopKeep() { const sc = $('#modal-body').scrollTop; openShop(); $('#modal-body').scrollTop = sc; }
+function openShopKeep(purchase) { const sc = $('#modal-body').scrollTop; openShop(purchase); $('#modal-body').scrollTop = sc; }
 function closeShop() { closeModal(); render(); tutEvent('armory-close'); }
 
 function hint() {
@@ -1226,13 +1430,18 @@ function endBattle(w, why) {
     cleared = sr.w >= need;
     const passBonus = cleared ? 30 : 0;
     const gain = S.earned + L.award + (bt ? 15 : 0) + (bl ? 15 : 0) + passBonus;
-    rows = '<div class="rrow"><span>Coins earned in battle</span><b>+' + S.earned + '</b></div>' +
-      '<div class="rrow"><span>Game won</span><b>+' + L.award + '</b></div>' +
-      '<div class="rrow ' + (bt ? 'ok' : 'miss') + '"><span>' + ic(bt ? 'check' : 'close') + 'Won in ' + L.bonus.turns + ' turns or fewer (turn ' + S.round + ')</span><b>' + (bt ? '+15' : '0') + '</b></div>' +
-      '<div class="rrow ' + (bl ? 'ok' : 'miss') + '"><span>' + ic(bl ? 'check' : 'close') + 'Lost ' + L.bonus.loss + ' or fewer pieces (lost ' + S.lost + ')</span><b>' + (bl ? '+15' : '0') + '</b></div>' +
-      (cleared ? '<div class="rrow ok"><span>' + ic('check') + 'Mission cleared</span><b>+30</b></div>' : '') +
-      '<div class="rrow total"><span>Coin total</span><b>' + P.points + ' &rarr; ' + (S.wallet + gain - S.earned) + '</b></div>';
-    P.points = S.wallet + gain - S.earned;
+    const total = S.wallet + gain - S.earned;
+    const rewards = [
+      ['Coins earned in battle', countValue(S.earned, 0, '+'), ''],
+      ['Game won', countValue(L.award, 0, '+'), ''],
+      [ic(bt ? 'check' : 'close') + 'Won in ' + L.bonus.turns + ' turns or fewer (turn ' + S.round + ')', countValue(bt ? 15 : 0, 0, bt ? '+' : ''), bt ? 'ok' : 'miss'],
+      [ic(bl ? 'check' : 'close') + 'Lost ' + L.bonus.loss + ' or fewer pieces (lost ' + S.lost + ')', countValue(bl ? 15 : 0, 0, bl ? '+' : ''), bl ? 'ok' : 'miss']
+    ];
+    if (cleared) rewards.push([ic('check') + 'Mission cleared', countValue(passBonus, 0, '+'), 'ok']);
+    rewards.push(['Coin total', P.points + ' &rarr; ' + countValue(total, P.points), 'total']);
+    rows = rewards.map(([label, amount, cls], i) =>
+      '<div class="rrow ' + cls + '" style="--i:' + i + '"><span>' + label + '</span><b>' + amount + '</b></div>').join('');
+    P.points = total;
     P.inv = Object.assign({}, S.inv); if (S.st.sidestep[1]) P.sidestep = 1;
     if (cleared) { P.stars[S.li] = Math.max(P.stars[S.li] || 0, sr.best || 1); }
     if (!cleared) sfx('win');
@@ -1253,15 +1462,25 @@ function endBattle(w, why) {
   if (cleared) btns += (next ? '<button class="btn primary" data-act="next-level">Next mission</button>' : '');
   else if (failed) btns += '<button class="btn primary" data-act="retry">Try the mission again</button>';
   else btns += '<button class="btn primary" data-act="retry">Play game ' + (gameNo + 1) + ' of 3</button>';
-  if (cleared) { fanfare(title, 'Mission ' + L.n + ' &middot; ' + L.name, last || boss); if (next) P.justUnlocked = S.li + 1; }
-  setTimeout(() => {
-    openModal('<div class="result ' + (won ? 'won' : 'lost') + '"><div class="eyebrow">Mission ' + L.n + ' &middot; ' + L.name + '</div><h2>' + title + '</h2><p class="story">' + sub + '</p>' +
-      (bo3 ? '<div class="seriesbar"><span>Best of 3</span><b>' + score + '</b></div><p class="fine">' + series + '</p>' : '') +
-      (won ? '<div class="starrow">' + [0, 1, 2].map(k => '<i class="' + (k < stars ? 'on' : '') + '" style="--d:' + (k * .25) + 's">&#9733;</i>').join('') + '</div><div class="rrows">' + rows + '</div>' : '') +
-      (cleared && next ? '<div class="unlock"><b>Next: ' + next.name + '</b><span>' + next.news.map(n => n.t).join(', ') + '</span></div>' : '') +
-      (cleared && lastBuilt && !last ? '<div class="unlock"><b>More confrontations are coming</b><span>You have cleared every mission built so far.</span></div>' : '') +
-      '<div class="row">' + btns + '</div></div>', 'result');
-  }, cleared ? (last ? 3200 : 2200) : 700);
+  if (cleared) { sfx('fanfare'); if (next) P.justUnlocked = S.li + 1; }
+  const flourish = won ? (last && cleared ? ' final-win' : boss ? ' boss-win' : '') : '';
+  const battle = S;
+  const showResult = () => {
+  if (S !== battle) return;
+  openModal('<div class="result ' + (won ? 'won' : 'lost') + flourish + '"><div class="eyebrow">Mission ' + L.n + ' &middot; ' + L.name + '</div><h2>' + title + '</h2><p class="story">' + sub + '</p>' +
+    (bo3 ? '<div class="seriesbar"><span>Best of 3</span><b>' + score + '</b></div><p class="fine">' + series + '</p>' : '') +
+    (won ? '<div class="starrow" role="img" aria-label="' + stars + ' of 3 stars">' + [0, 1, 2].map(k => '<i class="' + (k < stars ? 'on' : '') + '" style="--i:' + k + '">&#9733;</i>').join('') + '</div><div class="rrows">' + rows + '</div>' : '') +
+    (cleared && next ? '<div class="unlock"><b>Next: ' + next.name + '</b><span>' + next.news.map(n => n.t).join(', ') + '</span></div>' : '') +
+    (cleared && lastBuilt && !last ? '<div class="unlock"><b>More confrontations are coming</b><span>You have cleared every mission built so far.</span></div>' : '') +
+    '<div class="row">' + btns + '</div></div>', 'result');
+  if (won) {
+    resultSparks(!!flourish);
+    startModalCounts(160, 70);
+  }
+  };
+  /* Let the last move play out before the sheet covers the board. Tests set CR.resultDelay = 0. */
+  const delay = window.CR && window.CR.resultDelay != null ? window.CR.resultDelay : (cleared ? 900 : 700);
+  if (delay > 0) setTimeout(showResult, delay); else showResult();
 }
 
 /* ---------- coach marks ---------- */
@@ -1399,10 +1618,10 @@ function openSettings() {
   $('#scr-title').inert = true;
   openModal('<div class="settings-content"><div class="mission-head"><h2 id="settings-title">Settings</h2>' +
     '<button class="iconbtn" type="button" data-act="close" aria-label="Close settings">&times;</button></div>' +
-    '<div class="menulist"><button id="btn-dev" class="btn ghost" data-act="mission-select">Mission select (test)</button>' +
+    '<div class="menulist">' + (isOwner() ? '<button id="btn-dev" class="btn ghost" data-act="mission-select">Mission select (test)</button>' : '') +
     '<button id="btn-reset" class="btn ghost" data-act="reset">Reset progress</button></div></div>', 'settings');
   $('#modal-body').setAttribute('aria-labelledby', 'settings-title');
-  $('#btn-dev').focus();
+  $(isOwner() ? '#btn-dev' : '#btn-reset').focus();
 }
 
 function openRules() {
@@ -1411,9 +1630,10 @@ function openRules() {
   openModal('<div class="menu"><div class="eyebrow">How to play</div><h2>' + L.name + '</h2>' +
     '<div class="goal"><b>Mission</b><span>' + L.goal + '</span></div>' +
     '<p class="fine">' + turnLimitText(L) + '</p>' +
-    '<h3>What you can use</h3><div class="bcards">' + L.news.map(n => '<div class="bcard">' + newsIcon(n.k) + '<span><b>' + n.t + '</b><small>' + n.d + '</small></span></div>').join('') + '</div>' +
+    '<h3>What you can use</h3><div class="bcards">' + L.news.map((n, i) => '<div class="bcard" style="--i:' + i + '">' + newsIcon(n.k) + '<span><b>' + n.t + '</b><small>' + countBriefNumbers(n.d) + '</small></span></div>').join('') + '</div>' +
     '<p class="fine">Tap a piece, then a green dot to move. A red ring is a capture. Every land square you step on becomes yours and earns coins.</p>' +
     '<div class="row"><button class="btn primary" data-act="rules-back">Back</button></div></div>', 'menu');
+  startModalCounts(120, 65);
 }
 
 /* ---------- wiring ---------- */
@@ -1517,6 +1737,11 @@ function wire() {
     const b = e.target.closest('[data-act]');
     if (S?.leaving) return;
     if (!b) {
+      const lockedIcon = e.target.closest('.shopcard.locked')?.querySelector('.pi');
+      if (lockedIcon && !reducedMotion.matches) {
+        lockedIcon.classList.add('lock-tap');
+        lockedIcon.onanimationend = lockedIcon.onanimationcancel = () => lockedIcon.classList.remove('lock-tap');
+      }
       if (e.target.id === 'modal') {
         if (S?.paused) resumeBattle();
         else if (modalKind === 'brief' || modalKind === 'menu') { closeModal(); tutShow(); }
@@ -1524,6 +1749,7 @@ function wire() {
       return;
     }
     const a = b.dataset.act;
+    if (modalKind === 'result' || a === 'deploy') stopModalMotion();
     if (modalKind === 'pause') {
       const armed = $('[data-confirm]', $('#modal-body'));
       if (armed && armed !== b) { $('.tile-label', armed).textContent = armed.dataset.confirm; delete armed.dataset.confirm; }
@@ -1552,6 +1778,7 @@ function wire() {
     else if (a === 'music') { P.musicMuted = !P.musicMuted; save(); MUSIC.sync(); openMenu(a); }
     else if (a === 'camera-reset') { resetBoardCamera(); toast('Camera reset.'); }
     else if (a === 'settings-back') openSettings();
+    else if ((a === 'mission-select' || a.startsWith('dev-')) && !isOwner()) return;
     else if (a === 'mission-select') openDev();
     else if (a === 'reset') {
       openModal('<div class="menu"><h2>Reset progress?</h2><p class="story">This clears your stars, coins and powers. It cannot be undone.</p><div class="row"><button class="btn ghost" data-act="settings-back">Cancel</button><button class="btn danger" data-act="reset-ok">Reset everything</button></div></div>', 'menu');
@@ -1568,14 +1795,30 @@ function wire() {
     else if (a === 'brief-next') { BR.p++; renderBrief(); }
     else if (a === 'brief-back') { BR.p--; renderBrief(); }
     else if (a === 'name-ok') { const v = ($('#name-input').value || '').trim(); if (!v) { $('#name-err').classList.remove('hidden'); $('#name-input').setAttribute('aria-invalid', 'true'); $('#name-input').focus(); return; } P.name = v.slice(0, 20); save(); openCountryStep(); }
+    else if (a === 'custom-country') openCustomCountry();
+    else if (a === 'country-back') { openCountryStep(); $('[data-act="custom-country"]').focus(); }
     else if (a === 'nation-ok') {
       save(); closeModal(); applyColor();
       const cb = openNationSetup.then; openNationSetup.then = null; if (cb) cb();
     }
   });
   $('#modal').addEventListener('click', e => {
-    const c = e.target.closest('.ctry');
-    if (c) { P.nation.code = c.dataset.c; applyColor(); $$('.ctry').forEach(x => x.classList.toggle('on', x === c)); save(); return; }
+    const restore = e.target.closest('.ctry[data-restore]');
+    if (restore && P.customNation) {
+      P.nation = validNation(P.customNation);
+      applyColor(); save(); renderNationCard();
+      openCountryStep(); $('.ctry.on').focus();
+      return;
+    }
+    const c = e.target.closest('.ctry[data-c]');
+    if (c) {
+      const wasCustom = P.nation.code === 'CUSTOM';
+      P.nation = { code: c.dataset.c };
+      applyColor(); save(); renderNationCard();
+      if (wasCustom) { openCountryStep(); $('.ctry.on').focus(); }
+      else $$('.ctry').forEach(x => x.classList.toggle('on', x === c));
+      return;
+    }
     const av = e.target.closest('.avb[data-a]');
     if (av) { P.avatar = { t: 'preset', i: +av.dataset.a }; $$('.avb').forEach(x => x.classList.toggle('on', x === av)); save(); }
   });
@@ -1618,4 +1861,4 @@ MUSIC.muted = () => !!P.musicMuted;
 load();
 P.musicMuted ??= P.muted;
 applyColor(); wire(); renderTitle(); show('scr-title');
-window.CR = { get S() { return S; }, get P() { return P; }, startBattle, tapCell, enemyTurn, render, endBattle, openShop, buy, armPower, afterPlayerAction, tutNext, openBriefing, renderMap };
+window.CR = { resultDelay: null, get S() { return S; }, get P() { return P; }, startBattle, tapCell, enemyTurn, render, endBattle, openShop, buy, armPower, afterPlayerAction, tutNext, openBriefing, renderMap };

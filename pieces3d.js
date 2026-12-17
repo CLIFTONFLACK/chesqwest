@@ -8,6 +8,8 @@
   let T, board, wrap, layer, canvas, renderer, scene, camera, observer, motion;
   let models, materials, shieldGeometry, shieldMaterial, ringGeometry, glowGeometry;
   let ringMaterial, glowMaterial, cssMatrix, clipMatrix, eye, point;
+  let flagSource = '', flagImage;
+  const flagMap = { value: null }, hasFlag = { value: false };
   let lost = false, errors = 0, contextFailures = 0, permanent = false, badgeLayer = null, retryTimer = 0;
   let enabled = false, failed = false, frameId = 0, cameraDirty = true, stateDirty = true, animating = false;
   let width = 0, height = 0, boardWidth = 0, boardHeight = 0, cs = 0, dpr = 0, transform = '';
@@ -144,7 +146,7 @@
         cylinder(.023, .026, .047, .087, -.244, .531, .62, 8);
         break;
     }
-    return mergeParts(parts);
+    return mergeParts(parts, type);
 
     function hull(points, z, depth, bevel) {
       add(extrude(polygon(points), depth, bevel).translate(0, 0, z), .68);
@@ -159,7 +161,7 @@
   }
 
   // Bake one indexed mesh per type. Vertex brightness keeps the accents in the same draw call as the body.
-  function mergeParts(parts) {
+  function mergeParts(parts, type) {
     let vertices = 0, indices = 0;
     for (const { geometry } of parts) {
       const count = geometry.attributes.position.count;
@@ -189,6 +191,22 @@
     merged.setIndex(new T.BufferAttribute(index, 1));
     merged.computeBoundingBox();
     merged.computeBoundingSphere();
+    // Project across the front of tall pieces and the top of vehicles, excluding the plinth.
+    const top = type === 0 || type >= 7;
+    const abovePlinth = top ? .12 : .19;
+    let left = Infinity, right = -Infinity, low = Infinity, high = -Infinity;
+    for (let i = 0; i < positions.length; i += 3) {
+      if (positions[i + 2] < abovePlinth) continue;
+      const x = positions[i], v = positions[i + (top ? 1 : 2)];
+      left = Math.min(left, x); right = Math.max(right, x);
+      low = Math.min(low, v); high = Math.max(high, v);
+    }
+    const uv = new Float32Array(2 * vertices);
+    for (let i = 0; i < vertices; i++) {
+      uv[2 * i] = (positions[3 * i] - left) / (right - left);
+      uv[2 * i + 1] = (positions[3 * i + (top ? 1 : 2)] - low) / (high - low);
+    }
+    merged.setAttribute('cqFlagUv', new T.BufferAttribute(uv, 2));
     return merged;
   }
 
@@ -230,7 +248,8 @@
     key.position.set(-3, 4, 7);
     scene.add(key, new T.HemisphereLight(0xe5efff, 0xa5a5ad, .69), new T.AmbientLight(0xffffff, .19));
     models = Array.from({ length: 10 }, (_, type) => sculpt(type));
-    materials = sideVars.map((_, side) => side === 0 ? null : makeMaterial());
+    materials = sideVars.map((_, side) => side === 0 ? null : makeMaterial(side === 1));
+    loadFlag();
     shieldGeometry = new T.SphereGeometry(1, 20, 12);
     shieldMaterial = new T.MeshBasicMaterial({ color: 0x55bfff, opacity: .21, transparent: true, depthWrite: false });
     ringGeometry = new T.RingGeometry(.331, .352, 40);
@@ -245,14 +264,59 @@
     return true;
   }
 
-  function makeMaterial() {
+  function clearFlagTexture() {
+    flagImage = null;
+    flagMap.value?.dispose();
+    flagMap.value = null;
+    hasFlag.value = false;
+  }
+
+  function loadFlag() {
+    clearFlagTexture();
+    if (!flagSource) return;
+    try {
+      const image = new Image();
+      flagImage = image;
+      image.onload = () => {
+        if (flagImage !== image) return;
+        flagImage = null;
+        try {
+          const surface = document.createElement('canvas');
+          surface.width = surface.height = 128;
+          surface.getContext('2d').drawImage(image, 0, 0, surface.width, surface.height);
+          flagMap.value = new T.CanvasTexture(surface);
+          hasFlag.value = true;
+          stateDirty = true;
+          requestFrame();
+        } catch (_) { clearFlagTexture(); }
+      };
+      image.onerror = () => { if (flagImage === image) clearFlagTexture(); };
+      image.src = flagSource;
+    } catch (_) { clearFlagTexture(); }
+  }
+
+  function makeMaterial(player) {
     const material = new T.MeshPhongMaterial({ vertexColors: true, shininess: 24, specular: 0x242424 });
     // The view matrix is identity. Derive the physical view direction from the CSS perspective eye.
     material.onBeforeCompile = shader => {
       shader.uniforms.cqEye = { value: eye };
       shader.fragmentShader = 'uniform vec3 cqEye;\n' + shader.fragmentShader.replace('#include <lights_fragment_begin>',
         T.ShaderChunk.lights_fragment_begin.replace('normalize( vViewPosition )', 'normalize( cqEye + vViewPosition )'));
+      if (!player) return;
+      shader.uniforms.cqFlagMap = flagMap;
+      shader.uniforms.cqHasFlag = hasFlag;
+      const varying = 'varying vec3 cqFlagSurface;\n';
+      shader.vertexShader = 'attribute vec2 cqFlagUv;\n' + varying + shader.vertexShader.replace('#include <begin_vertex>',
+        '#include <begin_vertex>\ncqFlagSurface = vec3(cqFlagUv, position.z);');
+      shader.fragmentShader = varying + 'uniform sampler2D cqFlagMap;\nuniform bool cqHasFlag;\n' +
+        shader.fragmentShader.replace('#include <color_fragment>', `
+          if (cqHasFlag && cqFlagSurface.z > .12) {
+            vec4 flag = sRGBToLinear(texture2D(cqFlagMap, cqFlagSurface.xy));
+            diffuseColor.rgb = mix(diffuseColor.rgb, flag.rgb, flag.a * smoothstep(.12, .19, cqFlagSurface.z));
+          }
+          #include <color_fragment>`);
     };
+    material.customProgramCacheKey = () => player ? 'cq-flag' : 'cq-army';
     return material;
   }
 
@@ -349,6 +413,7 @@
           piece.death = now;
           piece.fading = materials[piece.side].clone();
           piece.fading.onBeforeCompile = materials[piece.side].onBeforeCompile;
+          piece.fading.customProgramCacheKey = materials[piece.side].customProgramCacheKey;
           piece.fading.transparent = true;
           piece.model.material = piece.fading;
           piece.ring.visible = piece.glow.visible = piece.shield.visible = false;
@@ -544,6 +609,7 @@
     if (canvas) canvas.remove();
     if (badgeLayer) badgeLayer.remove();
     badgeLayer = null;
+    clearFlagTexture();
     if (renderer) renderer.dispose();
     if (models) for (const geometry of models) geometry.dispose();
     if (materials) for (const material of materials) if (material) material.dispose();
@@ -567,6 +633,13 @@
   }
 
   window.CQ3D = {
+    setFlag(source) {
+      if (source === flagSource) return;
+      flagSource = source;
+      if (renderer) loadFlag();
+      stateDirty = true;
+      requestFrame();
+    },
     init(boardEl) {
       if (board || !boardEl || failed) return;
       try {
