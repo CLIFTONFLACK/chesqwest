@@ -87,7 +87,8 @@ Row 1, from left to right:
 - **Menu** (three lines). It opens the pause menu. See Pause menu below.
 - **Mission title**. It shows the mission number and name. Tap it to open the Mission card.
 - **Coins**. It shows your coin count. Tap it to see a short tip about spending coins in the Armory.
-- **View button**. It switches between the 3D and 2D board. The label shows the view you switch to. The board starts in 3D, so the button reads **2D**. Tap it to switch. Hold it for about half a second to reset the camera. Your view choice and camera angle are saved in this browser.
+
+The 2D and 3D switch is not in this bar. It is the **Board view** tile at the top of the pause menu. The board starts in 3D. Your view choice and camera angle are saved in this browser.
 
 Row 2, from left to right:
 
@@ -105,11 +106,11 @@ The Mission card slides down from the header. It shows the mission goal, the tur
 
 ### Tips in the header
 
-Each of these four controls shows a short tip when it gets focus or when you tap it: the coins, the goal flag, the turn chip and the view button. The tip hides when focus leaves the control or when you tap elsewhere in the battle. The turn chip tip shows the turn rule for the current mission. It does not show a fixed sentence.
+Each of these three controls shows a short tip when it gets focus or when you tap it: the coins, the goal flag and the turn chip. The tip hides when focus leaves the control or when you tap elsewhere in the battle. The turn chip tip shows the turn rule for the current mission. It does not show a fixed sentence.
 
 ### Camera
 
-In 3D, drag the board to turn it and tilt it. With reduced motion on, dragging does not turn the board. See Motion. With a board square focused, Shift and an arrow key turn or tilt it too. To reset the camera, hold the view button for about half a second, or use **Camera reset** in the pause menu. The reset returns the camera to no turn and a 24 degree tilt. The reset works from either view, but it has a visible effect only in 3D.
+In 3D, drag the board to turn it and tilt it. Dragging also works with reduced motion on, because it is your own control. With a board square focused, Shift and an arrow key turn or tilt it too. To reset the camera, use **Camera reset** in the pause menu. The reset returns the camera to no turn and a 24 degree tilt. The reset works from either view, but it has a visible effect only in 3D.
 
 ### Your pieces
 
@@ -129,7 +130,8 @@ Tap **Menu** in the battle header. The battle stops, and a full-screen pause men
 - **Tips on** or **Tips off.** Turns the adviser tips on or off. Turning them on starts again from the first tip.
 - **Sound on** or **Sound off.** Turns sound effects on or off. It does not change the music.
 - **Music on** or **Music off.** Turns the music on or off. It does not change sound effects.
-- **Camera reset.** Resets the 3D camera, as the hold on the view button does.
+- **Camera reset.** Resets the 3D camera to no turn and a 24 degree tilt.
+- **Board view.** The wide tile at the top of the grid. It shows **3D** or **2D**, the view you are in now. Tap it to switch. The menu stays open and the choice is saved in this browser. The board starts in 3D.
 
 To leave the menu, press **Resume**, press Escape, press the browser's Back button, or tap the dark area outside the menu.
 
@@ -237,7 +239,7 @@ If an image is missing, the band shows its dark fallback colour and no picture. 
 2. Generate a new image from that entry. Make it a portrait PNG, 1024 by 1536 pixels. Keep the middle of the image quiet. The badges and the route sit there.
 3. Save the new PNG as `art/map/actNN.png`. Keep the old file if you want to go back.
 4. Convert the PNG to WebP at 768 by 1152 pixels. Save it as `superpower/img/map/actNN.webp`, and replace the old file. Check that the file is 768 by 1152 pixels.
-5. Bump the cache version in `superpower/sw.js`. The `V` constant is `cq-v23` now. Change it to a new value, such as `cq-v24`. The file comment says to bump `V` when a file changes.
+5. Bump the cache version in `superpower/sw.js`. The `V` constant is `cq-v24` now. Change it to a new value, such as `cq-v25`. The file comment says to bump `V` when a file changes.
 6. Open `http://localhost:8765/superpower/` and check the band. Check it in both the cleared and locked states.
 
 ### Add a theatre
@@ -686,7 +688,7 @@ When the system asks for reduced motion (`prefers-reduced-motion: reduce`), the 
 - shows final numbers at once, with no count-up,
 - turns off the slide-in, the glow and the sweep effects. The stylesheet also shortens every remaining animation to one short run,
 - moves 3D pieces straight to their new square, with no slide,
-- does not turn the 3D board when you drag it. Dragging does nothing in this mode.
+- still lets you turn the 3D board by dragging it, because that is your own control.
 - does not shake a locked card.
 
 If the setting changes while a result is open, the sparks and counts stop.
@@ -848,7 +850,7 @@ The file also has a `JSDOM` option. Set `JSDOM` to the path of a jsdom package t
 - `style.css`: the styles. The sky theme is `.th-sky` in the palette section. The cloud and tower markers are at the end of the file. The violet, orange and teal styles are just above the mission map styles, which are the last section, from `Mission map: the journey` to the end of the file.
 - `img/map/`: the 15 theatre backdrops for the mission map, `act01.webp` to `act15.webp`. See The mission map.
 - `../art/map/`: the art brief (`BRIEF.md`) and the source PNGs. This folder is not served. It sits outside the web root.
-- `sw.js`: the service worker. `ui.js` registers it. Its cache name is `cq-v23`, in the constant `V`. It precaches the game files, `pieces3d.js`, `lib/three.min.js`, the 15 images in `img/map/`, the two audio files, the manifest, the two home-screen icons and the four files in `img/ui/`. Audio is cache first. Other requests are network first, with the cache as the offline fallback. Bump `V` when a file changes.
+- `sw.js`: the service worker. `ui.js` registers it. Its cache name is `cq-v24`, in the constant `V`. It precaches the game files, `pieces3d.js`, `lib/three.min.js`, the 15 images in `img/map/`, the two audio files, the manifest, the two home-screen icons and the four files in `img/ui/`. Audio is cache first. Other requests are network first, with the cache as the offline fallback. Bump `V` when a file changes.
 - `img/ui/`: the art for the home screen and the menus. `home-key-art.webp` is the home background. `logo.webp` and `logo.svg` are the home logo. `menu-icons.webp` is a sprite sheet for the icons on the pause menu, the home icon bar and the Settings sheet.
 - `manifest.webmanifest` and the icon files: home screen install.
 - `bg/`: one background image per theme name in `data.js` (meadow, desert, forest, alpine, steppe, world, sky).
@@ -1018,6 +1020,6 @@ Run `node tests/levels.test.js --sim`, with `GAMES` and `FROM` set as shown unde
 - **A violet, orange or teal piece does not move when you tap it.** You can select only your own pieces. The computer moves the other armies after your move. Teal is your ally in missions 93, 96, 97 and 99.
 - **Mission select (test)** is missing. It shows on the Settings sheet only when the username is `clifton` (any case, spaces trimmed). Any other name hides it. Unlock all sets every mission to at least one star. +200 coins and All powers x3 apply to the next battle you start. These buttons change your saved progress.
 - **The custom country is gone after a reload.** The saved custom country failed the check on load. It needs a name and a valid flag, and a `#rrggbb` colour for each stripe and emblem. The game then uses United States. See Your country.
-- **No sparks, count-up or 3D drag on the result or board.** Your system asks for reduced motion. See Reduced motion.
+- **No sparks or count-up on the result screen.** Your system asks for reduced motion. See Reduced motion.
 - **Restart or Home does nothing on the first tap.** Both need a second tap. The first tap changes the label to "Tap again to restart" or "Tap again to go home".
-- **The view button says 2D on a 3D board.** The label shows the view you switch to, not the view you are in. See Battle screen.
+- **I cannot find the 2D/3D button.** It moved into the pause menu. Open the menu (three lines) and tap **Board view**.

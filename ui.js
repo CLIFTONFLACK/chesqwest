@@ -795,11 +795,15 @@ function resetBoardCamera() {
   saveBoardCamera();
 }
 
+function toggleBoardView() {
+  const view = $('#board').dataset.view === '3d' ? '2d' : '3d';
+  setBoardView(view);
+  try { localStorage.setItem(BOARD_VIEW_KEY, view); } catch (e) { /* storage may be blocked */ }
+}
+
 function setBoardView(view) {
-  const button = $('#board-view'), board = $('#board'), is3D = view === '3d';
+  const board = $('#board'), is3D = view === '3d';
   board.dataset.view = $('#boardwrap').dataset.view = view;
-  button.textContent = view === '3d' ? '2D' : '3D';
-  button.setAttribute('aria-label', 'Switch to ' + button.textContent + ' board view');
   if (is3D) {
     board.setAttribute('aria-keyshortcuts', 'Shift+ArrowLeft Shift+ArrowRight Shift+ArrowUp Shift+ArrowDown');
     applyBoardCamera();
@@ -864,7 +868,7 @@ function moveBoardDrag(e) {
   if (!suppressBoardClick && Math.hypot(dx, dy) <= 8) return;
   suppressBoardClick = true;
   const board = $('#board');
-  if (board.dataset.view !== '3d' || reducedMotion.matches) return;
+  if (board.dataset.view !== '3d') return; /* dragging is the player's own control, so it also works with reduced motion */
   if (e.type === 'pointermove' && !board.hasPointerCapture(e.pointerId)) board.setPointerCapture(e.pointerId);
   board.classList.add('orbiting');
   setBoardCamera(boardDrag.cam.yaw + dx * .5, boardDrag.cam.tilt - dy * .35);
@@ -1565,6 +1569,7 @@ function menuTile(action, icon, label, pressed) {
 
 function openMenu(focusAction = 'resume') {
   if (!S || S.over) return;
+  const is3D = $('#board').dataset.view === '3d';
   if (!S.paused) {
     S.paused = true;
     if (!history.state?.cqPause) history.pushState({ cqPause: true }, '');
@@ -1576,6 +1581,8 @@ function openMenu(focusAction = 'resume') {
   }
   openModal('<div class="pause-content"><header><h2 id="pause-title">Paused</h2><p>Mission ' + S.L.n + ' · ' + S.L.name + '</p></header>' +
     '<button class="btn primary big" data-act="resume">Resume</button><div class="pause-grid">' +
+    '<button type="button" class="menu-tile view-tile" data-act="board-view" aria-pressed="' + is3D + '">' +
+    '<span class="view-glyph" aria-hidden="true">' + (is3D ? '3D' : '2D') + '</span><span class="tile-label">Board view &middot; tap for ' + (is3D ? '2D' : '3D') + '</span></button>' +
     menuTile('retry', 'restart', 'Restart') +
     menuTile('to-map', 'map', 'Mission map') +
     menuTile('to-home', 'home', 'Home') +
@@ -1682,23 +1689,6 @@ function wire() {
   try { if (localStorage.getItem(BOARD_VIEW_KEY) === '2d') boardView = '2d'; } catch (e) { /* storage may be blocked */ }
   if (boardView === '3d') loadBoardCamera();
   setBoardView(boardView);
-  const view = $('#board-view');
-  let viewHold, didHold = false;
-  view.addEventListener('pointerdown', e => {
-    if (e.button !== 0) return;
-    didHold = false;
-    viewHold = setTimeout(() => { didHold = true; resetBoardCamera(); toast('Camera reset.'); }, 500);
-  });
-  for (const event of ['pointerup', 'pointerleave', 'pointercancel']) {
-    view.addEventListener(event, () => clearTimeout(viewHold));
-  }
-  view.addEventListener('contextmenu', e => e.preventDefault());
-  view.onclick = e => {
-    if (didHold && e.detail) { didHold = false; return; }
-    boardView = boardView === '3d' ? '2d' : '3d';
-    setBoardView(boardView);
-    try { localStorage.setItem(BOARD_VIEW_KEY, boardView); } catch (e) { /* storage may be blocked */ }
-  };
   wireHud();
   const board = $('#board');
   board.addEventListener('click', onBoardTap);
@@ -1777,6 +1767,7 @@ function wire() {
     else if (a === 'sound') { P.muted = !P.muted; save(); renderTitle(); openMenu(a); }
     else if (a === 'music') { P.musicMuted = !P.musicMuted; save(); MUSIC.sync(); openMenu(a); }
     else if (a === 'camera-reset') { resetBoardCamera(); toast('Camera reset.'); }
+    else if (a === 'board-view') { toggleBoardView(); openMenu(a); }
     else if (a === 'settings-back') openSettings();
     else if ((a === 'mission-select' || a.startsWith('dev-')) && !isOwner()) return;
     else if (a === 'mission-select') openDev();
