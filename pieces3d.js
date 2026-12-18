@@ -5,9 +5,11 @@
   const sideVars = [null, '--me', '--foe', null, '--c4', '--c5'];
   const pieces = new Map(), seen = new WeakSet();
   const contextOptions = { alpha: true, antialias: true, premultipliedAlpha: true };
+  const pieceScale = 1.15;
   let T, board, wrap, layer, canvas, renderer, scene, camera, observer, motion;
   let models, materials, shieldGeometry, shieldMaterial, ringGeometry, glowGeometry;
   let ringMaterial, glowMaterial, cssMatrix, clipMatrix, eye, point;
+  let auraGeometry, auraMaterial, battleResult;
   let flagSource = '', flagImage;
   const flagMap = { value: null }, hasFlag = { value: false };
   let lost = false, errors = 0, contextFailures = 0, permanent = false, badgeLayer = null, retryTimer = 0;
@@ -146,7 +148,15 @@
         cylinder(.023, .026, .047, .087, -.244, .531, .62, 8);
         break;
     }
-    return mergeParts(parts, type);
+    const geometry = mergeParts(parts, type);
+    const { min, max } = geometry.boundingBox;
+    const limit = .5 / pieceScale;
+    const sx = Math.min(1, 2 * limit / (max.x - min.x));
+    const sy = Math.min(1, 2 * limit / (max.y - min.y));
+    const fit = (low, high, scale) => Math.max(-limit - low * scale, Math.min(0, limit - high * scale));
+    const x = fit(min.x, max.x, sx), y = fit(min.y, max.y, sy);
+    if (x || y || sx < 1 || sy < 1) geometry.scale(sx, sy, 1).translate(x, y, 0);
+    return geometry;
 
     function hull(points, z, depth, bevel) {
       add(extrude(polygon(points), depth, bevel).translate(0, 0, z), .68);
@@ -256,6 +266,19 @@
     glowGeometry = new T.RingGeometry(.31, .375, 40);
     ringMaterial = new T.MeshBasicMaterial({ color: 0xffffff });
     glowMaterial = new T.MeshBasicMaterial({ color: 0xc4ecff, opacity: .32, transparent: true, depthWrite: false });
+    auraGeometry = new T.PlaneGeometry(2.1, 2.1);
+    auraMaterial = new T.ShaderMaterial({
+      transparent: true, depthWrite: false, blending: T.AdditiveBlending,
+      uniforms: { intensity: { value: 0 } },
+      vertexShader: 'varying vec2 coord; void main() { coord = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `uniform float intensity; varying vec2 coord;
+        void main() {
+          float r = length(coord);
+          float rim = 1.0 - smoothstep(0.0, 0.22, abs(r - 0.67));
+          float glow = (1.0 - smoothstep(0.32, 1.0, r)) * 0.45;
+          gl_FragColor = vec4(1.0, 0.71, 0.14, intensity * (glow + rim * 0.48));
+        }`
+    });
     wrap.appendChild(canvas);
     badgeLayer = document.createElement('div');
     badgeLayer.className = 'pieces3d-badges';
@@ -379,13 +402,16 @@
     const model = new T.Mesh(models[type], materials[side]);
     const ring = new T.Mesh(ringGeometry, ringMaterial), glow = new T.Mesh(glowGeometry, glowMaterial);
     const shield = new T.Mesh(shieldGeometry, shieldMaterial);
+    const aura = new T.Mesh(auraGeometry, auraMaterial);
+    aura.position.z = .012;
+    aura.visible = false;
     ring.position.z = .009;
     glow.position.z = .007;
     ring.visible = glow.visible = shield.visible = false;
     model.add(shield);
-    group.add(model, glow, ring);
+    group.add(model, glow, ring, aura);
     scene.add(group);
-    return { node, group, model, ring, glow, shield, type: -1, side, fromX: x, fromY: y, x, y,
+    return { node, group, model, ring, glow, shield, aura, type: -1, side, fromX: x, fromY: y, x, y,
       move: -Infinity, spawn: -Infinity, flash: -Infinity, death: -Infinity, fading: null, selected: false, selectedAt: -Infinity };
   }
 
@@ -459,6 +485,15 @@
       piece.glow.visible = piece.selected || classes.contains('mover');
       piece.shield.visible = classes.contains('shield');
       piece.danger = classes.contains('danger');
+      piece.burst = classes.contains('burst-piece') || classes.contains('result-king');
+      piece.golden = classes.contains('result-winner');
+      if (piece.burst) {
+        const style = node.style;
+        piece.burstX = Number(style.getPropertyValue('--burst-x'));
+        piece.burstY = Number(style.getPropertyValue('--burst-y'));
+        piece.burstZ = Number(style.getPropertyValue('--burst-z'));
+        piece.spin = Number(style.getPropertyValue('--burst-spin')) * Math.PI / 180;
+      }
     }
   }
 
@@ -481,7 +516,7 @@
       const bx = (point.x + 1) * width / 2, by = (1 - point.y) * height / 2;
       point.set(g.x + cs, g.y, 0).applyMatrix4(camera.projectionMatrix);
       const unit = Math.hypot((point.x + 1) * width / 2 - bx, (1 - point.y) * height / 2 - by);
-      point.set(g.x, g.y, (models[piece.type].boundingBox.max.z + .1) * cs).applyMatrix4(camera.projectionMatrix);
+      point.set(g.x, g.y, (models[piece.type].boundingBox.max.z * pieceScale + .1) * cs).applyMatrix4(camera.projectionMatrix);
       const px = (point.x + 1) * width / 2 + .28 * unit, py = (1 - point.y) * height / 2;
       piece.badge.style.display = '';
       piece.badge.style.transform = 'translate(' + px.toFixed(1) + 'px,' + py.toFixed(1) + 'px)';
@@ -500,7 +535,11 @@
 
   function animate(now) {
     let moving = false;
-    const reduced = motion.matches;
+    const reduced = battleResult?.reduced ?? motion.matches;
+    const age = battleResult ? Math.max(0, now - battleResult.start) : 0;
+    const expand = Math.min(1, age / (reduced ? 260 : 950));
+    const gold = 1 - (1 - expand) ** 3;
+    auraMaterial.uniforms.intensity.value = gold;
     for (const piece of pieces.values()) {
       const dying = piece.death !== -Infinity;
       const death = (now - piece.death) / 380;
@@ -512,11 +551,30 @@
       piece.group.position.set(cs * (piece.fromX + (piece.x - piece.fromX) * move) - boardWidth / 2,
         boardHeight / 2 - cs * (piece.fromY + (piece.y - piece.fromY) * move), 0);
       piece.group.scale.setScalar(cs);
+      piece.group.rotation.set(0, 0, 0);
+      piece.aura.visible = !!battleResult && piece.golden;
+      piece.aura.scale.setScalar(reduced ? .58 : .58 + gold * .42);
+      if (battleResult && piece.burst && !dying) {
+        const t = Math.min(1, age / 1600);
+        if (reduced) {
+          if (battleResult.won && age >= 260) {
+            piece.model.scale.setScalar(0);
+            continue;
+          }
+        } else {
+          const fly = 1 - (1 - t) ** 2;
+          piece.group.position.x += cs * fly * piece.burstX;
+          piece.group.position.y -= cs * fly * piece.burstY;
+          piece.group.position.z = cs * Math.sin(Math.PI * fly) * piece.burstZ;
+          piece.group.rotation.set(fly * piece.spin, fly * .7, fly * piece.spin / 2);
+          piece.group.scale.multiplyScalar(Math.max(0, Math.min(1, (1 - t) * 2.4)));
+        }
+      }
       if (!piece.group.visible) {
         moving ||= dying;
         continue;
       }
-      let scale = 1;
+      let scale = pieceScale * (piece.golden && battleResult && !reduced ? 1 + gold : 1);
       const spawn = (now - piece.spawn) / 500, flash = (now - piece.flash) / 700;
       if (!reduced) {
         if (spawn < 1) scale *= Math.max(0, 1 + 2.16 * (spawn - 1) ** 3 + 1.16 * (spawn - 1) ** 2);
@@ -533,7 +591,7 @@
         ? .076 + (bobbing ? .021 * Math.sin(now / 225) * Math.min(1, (5000 - bobAge) / 1000) : 0) : 0;
       moving ||= move < 1 || dying || (!reduced && (spawn < 1 || flash < 1)) || bobbing;
     }
-    return moving;
+    return moving || !!battleResult && age < (reduced ? 300 : 1600);
   }
 
   function requestFrame() {
@@ -619,8 +677,11 @@
     if (shieldMaterial) shieldMaterial.dispose();
     if (ringMaterial) ringMaterial.dispose();
     if (glowMaterial) glowMaterial.dispose();
+    if (auraGeometry) auraGeometry.dispose();
+    if (auraMaterial) auraMaterial.dispose();
     canvas = renderer = scene = models = materials = null;
     shieldGeometry = ringGeometry = glowGeometry = shieldMaterial = ringMaterial = glowMaterial = null;
+    auraGeometry = auraMaterial = null;
     stateDirty = cameraDirty = true;
     // The next renderer starts at the default 300x150: forget the cached size so it gets resized.
     width = height = dpr = 0;
@@ -674,6 +735,11 @@
       refreshCamera();
     },
     camera: refreshCamera,
+    result(outcome) {
+      battleResult = outcome ? { won: outcome === 'won', start: performance.now(), reduced: !!motion?.matches } : null;
+      stateDirty = true;
+      requestFrame();
+    },
     debugProject(x, y, z = 0) {
       if (!board || board.dataset.models !== 'on') return null;
       point.set(x, -y, z).applyMatrix4(camera.projectionMatrix);

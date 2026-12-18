@@ -35,7 +35,7 @@ const POWERS = {
   reinforce: { name: 'Reinforce', cost: 25, at: 17, icon: 'plus', short: 'Drop a Pawn', desc: 'Drop a new Pawn on any empty square you own.' },
   fortify:   { name: 'Fortify',   cost: 20, at: 18, icon: 'shield', short: 'Shield a piece', desc: 'Shield one of your pieces. It cannot be captured until the enemy turn ends.' },
   airstrike: { name: 'Airstrike', cost: 45, at: 25, icon: 'target', short: 'Destroy a piece', desc: 'Destroy any enemy piece except the King, anywhere on the board.' },
-  mobilize:  { name: 'Mobilize',  cost: 40, at: 26, icon: 'up', short: 'Upgrade a piece', desc: 'Upgrade one of your pieces a rank: Pawn, Knight, Bishop, Rook, Queen.' },
+  mobilize:  { name: 'Evolve', cost: 40, at: 26, icon: 'up', short: 'Change a piece type', desc: 'Evolve one of your pieces other than the King into a different type: Pawn, Knight, Bishop, Rook or Queen. Base price 40 coins. The final price depends on the types.' },
   blitz:     { name: 'Blitz',     cost: 35, at: 33, icon: 'bolt', short: 'Move twice', desc: 'Take two moves this turn. Your next move does not end the turn.' },
   annex:     { name: 'Annex',     cost: 50, at: 34, icon: 'flag', short: 'Flip an invader', desc: 'Convert an enemy piece (not King or Queen) standing on your territory to your side.' }
 };
@@ -394,15 +394,15 @@ const LEVELS = [
     steps: [{ a: '#armory', title: 'Airstrike', t: 'Airstrike (45 coins) destroys any enemy piece except the King. Use it on the piece that threatens your King.', w: 'next' }]
   }),
   mk(26, {
-    name: 'Glacier Run', sub: 'Mobilize and the cold front',
+    name: 'Glacier Run', sub: 'Evolve and the cold front',
     map: ['.......', '.......', '^..C..^', 'C.^.^.C', '^..C..^', '.......', '.......'],
     pcs: ['r.bkb.r', 'pnpqpnp', '.......', '.......', '.......', 'PNPQPNP', 'R.BKB.R'],
     king: true, dom: 0.6, income: true, promo: 'q', maxRounds: 50, enemyPowers: true, ewallet: 30, grant: 80,
     powers: ['reinforce', 'fortify', 'airstrike', 'mobilize'], bonus: { turns: 30, loss: 3 },
-    hype: ['MOBILIZE.', 'UPGRADE YOUR ARMY.', 'THE ENEMY HAS COINS TOO.'],
-    brief: 'Mountains in new places and a richer enemy. Mobilize upgrades one piece a rank. The enemy can buy powers now.',
+    hype: ['EVOLVE.', 'CHANGE YOUR PIECE TYPES.', 'THE ENEMY HAS COINS TOO.'],
+    brief: 'Mountains in new places and a richer enemy. Evolve changes one of your pieces other than the King into a different type: Pawn, Knight, Bishop, Rook or Queen. The enemy can buy powers now.',
     goal: 'Capture the enemy King, or hold 60% of the land.', goalShort: 'Capture the King, or hold 60% of the land.',
-    news: [{ k: 'up', t: 'Mobilize', d: 'Costs 40 coins. Upgrade one piece a rank: Pawn, Knight, Bishop, Rook, Queen.' }, { k: 'target', t: 'Enemy treasury', d: 'The enemy starts with 30 coins and will spend them on strikes.' }],
+    news: [{ k: 'up', t: 'Evolve', d: POWERS.mobilize.desc }, { k: 'target', t: 'Enemy treasury', d: 'The enemy starts with 30 coins and will spend them on strikes.' }],
     steps: [{ a: '#pts', title: 'Smarter enemy', t: 'The enemy earns coins and buys powers too. Watch out for airstrikes.', w: 'next' }]
   }),
   mk(27, {
@@ -412,10 +412,10 @@ const LEVELS = [
     king: true, dom: 0.6, income: true, promo: 'q', maxRounds: 50, enemyPowers: true, ewallet: 35, grant: 140,
     powers: ['reinforce', 'fortify', 'airstrike', 'mobilize'], bonus: { turns: 34, loss: 4 },
     hype: ['NO QUEEN.', 'A FAT ENEMY TREASURY.', 'BUILD ONE.'],
-    brief: 'You start without a Queen. Mobilize can raise a Rook to a Queen. The enemy holds a deep treasury.',
+    brief: 'You start without a Queen. Evolve changes a piece other than your King into a different type: Pawn, Knight, Bishop, Rook or Queen. The enemy holds a deep treasury.',
     goal: 'Capture the enemy King, or hold 60% of the land.', goalShort: 'Capture the King, or hold 60% of the land.',
-    news: [{ k: 'q', t: 'Handicap', d: 'No Queen at the start. Mobilize and promotion can bring one back.' }, { k: 'coin', t: 'Coins', d: 'You start with 140 coins.' }],
-    steps: [{ a: '#armory', title: 'Rebuild', t: 'Mobilize turns a Rook into a Queen. Or push a pawn to the far row to promote it.', w: 'next' }]
+    news: [{ k: 'q', t: 'Handicap', d: 'No Queen at the start. Evolve and promotion can bring one back.' }, { k: 'up', t: 'Evolve', d: POWERS.mobilize.desc }, { k: 'coin', t: 'Coins', d: 'You start with 140 coins.' }],
+    steps: [{ a: '#armory', title: 'Rebuild', t: 'Use Evolve to give any piece except the King a new type. Choose Pawn, Knight, Bishop, Rook or Queen. A Rook can become a Queen for 80 coins.', w: 'next' }]
   }),
   mk(28, {
     name: 'Mountain King', sub: 'Boss: the last peak',

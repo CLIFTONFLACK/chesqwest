@@ -86,9 +86,10 @@ Row 1, from left to right:
 
 - **Menu** (three lines). It opens the pause menu. See Pause menu below.
 - **Mission title**. It shows the mission number and name. Tap it to open the Mission card.
+- **View**. It opens a chooser below this row. Pick **3D**, **2D** or **Reset**.
 - **Coins**. It shows your coin count. Tap it to see a short tip about spending coins in the Armory.
 
-The 2D and 3D switch is not in this bar. It is the **Board view** tile at the top of the pause menu. The board starts in 3D. Your view choice and camera angle are saved in this browser.
+The **Board view** tile at the top of the pause menu also switches the view. The board starts in 3D. Your view choice and camera angle are saved in this browser.
 
 Row 2, from left to right:
 
@@ -110,7 +111,7 @@ Each of these three controls shows a short tip when it gets focus or when you ta
 
 ### Camera
 
-In 3D, drag the board to turn it and tilt it. Dragging also works with reduced motion on, because it is your own control. With a board square focused, Shift and an arrow key turn or tilt it too. To reset the camera, use **Camera reset** in the pause menu. The reset returns the camera to no turn and a 24 degree tilt. The reset works from either view, but it has a visible effect only in 3D.
+In 3D, drag the board to turn it and tilt it. Short finger movements still count as taps. Dragging also works with reduced motion. With a board square focused, Shift and an arrow key turn or tilt it too. Use **View → Reset** in the battle header or **Camera reset** in the pause menu to restore the default fit, zero rotation and 24-degree tilt.
 
 ### Your pieces
 
@@ -262,7 +263,7 @@ An entry in `ACTS` with no missions built shows as a band with **Coming soon**. 
 
 "Turn limit" is the number of turns before the land count decides the game. A turn is your move, then the move of each computer army. From mission 85 there can be up to three computer armies. See Extra armies. In hold and escort missions you lose at the turn limit, whatever the land count. See Objectives.
 
-"All six" in the Powers column means Reinforce, Fortify, Airstrike, Mobilize, Blitz and Annex.
+"All six" in the Powers column means Reinforce, Fortify, Airstrike, Evolve, Blitz and Annex.
 
 | Mission | Name | Role | Objective | Powers on sale | Turn limit |
 |---|---|---|---|---|---|
@@ -291,14 +292,14 @@ An entry in `ACTS` with no missions built shows as a band with **Coming soon**. 
 | 23 | Mountains | Skirmish | King. Income | Reinforce, Fortify | 36 |
 | 24 | Domination | Pressure | King, or hold 60% of the land. Income | Reinforce, Fortify | 40 |
 | 25 | Siege of the Pass | Objective | King, and survive 10 turns. Income | Reinforce, Fortify, Airstrike | 16 |
-| 26 | Glacier Run | Elite | King, or hold 60% of the land. Income. The enemy uses powers | Reinforce, Fortify, Airstrike, Mobilize | 50 |
-| 27 | Mountain Pass | Gauntlet | King, or hold 60% of the land. Income. The enemy uses powers | Reinforce, Fortify, Airstrike, Mobilize | 50 |
-| 28 | Mountain King | Boss (best of 3) | King, or hold 60% of the land. Income. The enemy uses powers. A new enemy pawn every 6 turns | Reinforce, Fortify, Airstrike, Mobilize | 60 |
-| 29 | Artillery Drill | Recon | King | Reinforce, Fortify, Airstrike, Mobilize | 30 |
-| 30 | Gun Line | Skirmish | King, or hold 60% of the land. Income | Reinforce, Fortify, Airstrike, Mobilize | 36 |
-| 31 | The Regions | Pressure | King, or hold 60% of the land. Income. Regions | Reinforce, Fortify, Airstrike, Mobilize | 50 |
-| 32 | Steppe Siege | Objective | King, or hold both cities for 6 turns in a row. Income | Reinforce, Fortify, Airstrike, Mobilize | 40 |
-| 33 | Blitz | Elite | King, or hold 60% of the land. Income. The enemy uses powers. Regions | Reinforce, Fortify, Airstrike, Mobilize, Blitz | 55 |
+| 26 | Glacier Run | Elite | King, or hold 60% of the land. Income. The enemy uses powers | Reinforce, Fortify, Airstrike, Evolve | 50 |
+| 27 | Mountain Pass | Gauntlet | King, or hold 60% of the land. Income. The enemy uses powers | Reinforce, Fortify, Airstrike, Evolve | 50 |
+| 28 | Mountain King | Boss (best of 3) | King, or hold 60% of the land. Income. The enemy uses powers. A new enemy pawn every 6 turns | Reinforce, Fortify, Airstrike, Evolve | 60 |
+| 29 | Artillery Drill | Recon | King | Reinforce, Fortify, Airstrike, Evolve | 30 |
+| 30 | Gun Line | Skirmish | King, or hold 60% of the land. Income | Reinforce, Fortify, Airstrike, Evolve | 36 |
+| 31 | The Regions | Pressure | King, or hold 60% of the land. Income. Regions | Reinforce, Fortify, Airstrike, Evolve | 50 |
+| 32 | Steppe Siege | Objective | King, or hold both cities for 6 turns in a row. Income | Reinforce, Fortify, Airstrike, Evolve | 40 |
+| 33 | Blitz | Elite | King, or hold 60% of the land. Income. The enemy uses powers. Regions | Reinforce, Fortify, Airstrike, Evolve, Blitz | 55 |
 | 34 | The Invaders | Gauntlet | King, or hold 60% of the land. Income. The enemy uses powers | All six | 55 |
 | 35 | Continental War | Boss (best of 3) | King, or hold 60% of the land. Income. The enemy uses powers. Regions. A new enemy pawn every 6 turns | All six | 60 |
 | 36 | The Walls | Recon | King, or hold 60% of the land. Income | All six | 36 |
@@ -492,22 +493,24 @@ Only boss missions (7, 14, 21, 28, 35, 42, 49, 56, 63, 70, 77, 84, 91, 98 and 10
 
 ## Powers
 
-You can use one power per turn. A power does not use up your move. You can keep up to 3 of each power.
+You can use one power per turn as well as your move. You can keep up to three copies of each power you buy in advance. You pay for Evolve when you choose the new piece type.
 
 | Power | Cost | First mission | Effect |
 |---|---|---|---|
 | Reinforce | 25 | 17 | Place a new pawn on an empty square you own. The pawn cannot go on the top row. |
 | Fortify | 20 | 18 | Shield one of your pieces. The shield lasts until the enemy's turn ends. A shielded piece cannot be captured or shot. |
 | Airstrike | 45 | 25 | Destroy any enemy piece except the King. From mission 85, only hostile pieces are targets, so your ally's pieces are never targeted. Shielded pieces cannot be targeted. Neutral militia cannot be targeted. |
-| Mobilize | 40 | 26 | Raise one of your pawns, knights, bishops or rooks by one rank. Pawn to Knight, Knight to Bishop, Bishop to Rook, Rook to Queen. |
+| Evolve | 40 base | 26 | Change one of your pieces other than the King into a different type. Choose Pawn, Knight, Bishop, Rook or Queen. |
 | Blitz | 35 | 33 | Take two moves this turn. The move after you use Blitz does not end your turn. The second move does. |
 | Annex | 50 | 34 | Convert an enemy piece, except the King or Queen, that stands on your land. Shielded pieces cannot be targeted. Neutral militia cannot be targeted. A ship on open sea cannot be annexed, because sea is never owned. A ship on a port can be. Only hostile pieces can be annexed, so your ally's pieces cannot be. |
 
 Each mission lists the powers it sells. A power that a mission does not list is locked there. The Armory shows locked powers with the mission where they unlock.
 
+Use Evolve from the power dock or choose it in the Armory, then tap one of your eligible pieces. The selector shows each option's price and disables choices you cannot afford. The price is 40 coins plus 10 for each point of value gained, or minus 10 for each point lost, with a minimum of 10 coins. Pawn is worth 1, Knight and Bishop 3, Rook 5 and Queen 9. Jets, Fleets and Barges count as 3 and Artillery counts as 4 when evolved. Saved copies of the old power convert to coins at the original 40-coin price.
+
 ## Enemy powers
 
-A mission with `enemyPowers` lets the enemy spend coins on two powers. Missions 26 to 28, 33 to 35, 40 to 42, 49, 55, 56, 62, 63, 69, 70, 76, 77, 82, 83, 84, 90, 91, 97, 98, 99 and 100 have it. The enemy does not use Fortify, Mobilize, Blitz or Annex. Only the main enemy (side 2) uses enemy powers. Violet, orange and teal do not. Enemy powers only hit your pieces.
+A mission with `enemyPowers` lets the main enemy (side 2) spend coins on Airstrike and Reinforce. Missions 26 to 28, 33 to 35, 40 to 42, 49, 55, 56, 62, 63, 69, 70, 76, 77, 82, 83, 84, 90, 91, 97, 98, 99 and 100 have it. Enemy powers only hit your pieces.
 
 - **Airstrike.** When the enemy has 45 coins, it fires with a 55% chance each turn. It destroys your most valuable piece that is not the King and not shielded. The candidates are Jets, Knights, Bishops, Rooks, Queens and Artillery. Pawns, Fleets and Barges are never chosen. Your King is never chosen. Each piece lost this way counts towards your piece-loss star.
 - **Reinforce.** When the enemy has 25 coins, it places a pawn with a 50% chance each turn. It picks an empty square it owns, not on the bottom row. If it has fired an Airstrike that turn, it does not also Reinforce.
@@ -654,7 +657,7 @@ The result screen, the briefing, the How to play cards and the Armory animate. M
 
 ### Result screen
 
-The result sheet opens after a short delay. The delay is 700 ms. It is 900 ms when the mission is cleared. The delay lets the last move play out before the sheet covers the board.
+The win or loss soundtrack starts with the board animation. On a win, the enemy King bursts, the squares turn green and the winning army's pieces double in size with gold auras. On a loss, the squares and pieces burst apart amid a flash and debris. Both sequences play in 2D and 3D, and the scorecard opens after three seconds. Reduced motion uses color and glow and opens the scorecard after 650 ms.
 
 On a win:
 
@@ -749,7 +752,7 @@ The Phase 5 block has five `CONTROL` lines. The full run of the test file printe
 
 Each objective check has a negative control. A `CONTROL` line passes when the check rejects a wrong value.
 
-They do not check fog, regions, Fortify, Mobilize, Blitz, Annex, Sidestep Orders or the Artillery move rules. Fleet shots are checked only in the level 43 walkthrough. The fog rules for Jets are not checked. `levels.test.js` does not load `ui.js`. So the turn loop, the land meter, the colours, the mini board, an ally's sight in the fog, and Hint are not tested by it. The UI tests below load `ui.js`, but they do not test Hint or fog.
+They do not check fog, regions, Fortify, Evolve, Blitz, Annex, Sidestep Orders or the Artillery move rules. Fleet shots are checked only in the level 43 walkthrough. The fog rules for Jets are not checked. `levels.test.js` does not load `ui.js`. So the turn loop, the land meter, the colours, the mini board, an ally's sight in the fog, and Hint are not tested by it. The UI tests below load `ui.js`, but they do not test Hint or fog.
 
 Each check prints one line, starting `PASS` or `FAIL`. A failed check prints the reason after `<-`. The last line gives the count, for example `N of M checks passed`. If a check fails, the last line also says how many failed. The process exits with code 1 if any check fails.
 
@@ -831,7 +834,7 @@ The run starts a local server for `superpower/` on a free port. It starts the br
 
 The run checks the motion twice. The first pass uses normal motion. The second pass emulates `prefers-reduced-motion: reduce`.
 
-The result sheet waits a short time before it opens. The game reads the test hook `window.CR.resultDelay`. When it is `null`, the wait is 700 ms, or 900 ms after a cleared mission. A number sets the wait in milliseconds. The test sets it to `null` to check the default wait, then to `0` so the result checks do not wait. You can set it the same way in the browser console to skip the wait.
+The test hook `window.CR.resultDelay` overrides the result delay in milliseconds. Use `null` for the default or `0` to show the scorecard immediately. The tests in `superpower/tests/battle.test.js` cover the default delay, soundtrack, Evolve rules and View controls. Run them from the parent folder with `node superpower/tests/battle.test.js`. Set `JSDOM` to the path of a jsdom module if it is installed outside the project.
 
 Each check prints one line that starts with `PASS` or `FAIL`. The last line gives the count, for example `N of M browser UI checks passed`. The process exits with code 1 when a check fails. Some checks end in `negative control`. Each one passes when the test rejects a wrong state, such as a disabled button that must not fire. If a negative control fails, the matching check can no longer tell the two states apart.
 
@@ -1022,4 +1025,4 @@ Run `node tests/levels.test.js --sim`, with `GAMES` and `FROM` set as shown unde
 - **The custom country is gone after a reload.** The saved custom country failed the check on load. It needs a name and a valid flag, and a `#rrggbb` colour for each stripe and emblem. The game then uses United States. See Your country.
 - **No sparks or count-up on the result screen.** Your system asks for reduced motion. See Reduced motion.
 - **Restart or Home does nothing on the first tap.** Both need a second tap. The first tap changes the label to "Tap again to restart" or "Tap again to go home".
-- **I cannot find the 2D/3D button.** It moved into the pause menu. Open the menu (three lines) and tap **Board view**.
+- **I cannot find the 2D/3D button.** Tap **View** in the battle header and choose **2D** or **3D**. You can also switch with **Board view** in the pause menu.

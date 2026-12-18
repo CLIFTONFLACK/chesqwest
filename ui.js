@@ -26,6 +26,11 @@ function load() {
       if (!Array.isArray(P.stars)) P.stars = [];
       if (!P.series || typeof P.series !== 'object') P.series = {};
       if (old) migrateV1();
+      if (P.inv?.mobilize > 0) {
+        P.points += P.inv.mobilize * POWERS.mobilize.cost;
+        P.inv.mobilize = 0;
+        save();
+      }
     }
   } catch (e) { /* storage may be blocked */ }
 }
@@ -357,13 +362,13 @@ function openModal(html, kind) {
   $('#modal-body').innerHTML = html; $('#modal').classList.remove('hidden'); modalKind = kind || ''; $('#modal-body').dataset.kind = modalKind;
   const sheet = $('#modal-body');
   sheet.removeAttribute('aria-labelledby');
-  const focusedSheet = !!S?.paused || $('#scr-title').inert && !$('#scr-title').classList.contains('hidden');
+  const focusedSheet = kind === 'evolve' || !!S?.paused || $('#scr-title').inert && !$('#scr-title').classList.contains('hidden');
   if (focusedSheet) {
     sheet.setAttribute('role', 'dialog');
     sheet.setAttribute('aria-modal', 'true');
     const title = $('h2', sheet);
     if (title) sheet.setAttribute('aria-label', title.textContent);
-    $('button', sheet)?.focus();
+    $('button:not(:disabled)', sheet)?.focus();
   } else {
     sheet.removeAttribute('role');
     sheet.removeAttribute('aria-modal');
@@ -722,6 +727,8 @@ function buildBoard() {
   const { L, st } = S, W = st.W;
   const board = $('#board');
   board.className = 'board th-' + L.theme; $('#scr-game').dataset.theme = L.theme; board.dataset.al4 = (L.teams && L.teams[4] === 1) ? '1' : '0';
+  delete board.dataset.result;
+  window.CQ3D?.result?.(null);
   board.style.setProperty('--W', W); board.style.setProperty('--H', st.H);
   $('#sq-layer').innerHTML = ''; $('#pc-layer').innerHTML = ''; $('#mk-layer').innerHTML = ''; $('#fx-layer').innerHTML = '';
   S.sq = [];
@@ -748,6 +755,7 @@ function buildBoard() {
     $('#goal-label').textContent = Math.round(L.dom * 100) + '% wins';
   }
   setMissionCard(false);
+  setViewChoices(false);
   hideHudTip();
   buildDock();
 }
@@ -779,7 +787,7 @@ function applyBoardCamera() {
   const lean = Math.min(90, boardCam.tilt + 35);
   board.style.setProperty('--lean', lean + 'deg');
   /* the stack is centred on its middle layer, so its back layer dips by half the depth x cos(lean): lift that too */
-  board.style.setProperty('--disc-lift', (.31 * Math.sin(lean * Math.PI / 180) + .09 * Math.cos(lean * Math.PI / 180)).toFixed(4));
+  board.style.setProperty('--disc-lift', (.3565 * Math.sin(lean * Math.PI / 180) + .09 * Math.cos(lean * Math.PI / 180)).toFixed(4));
   sizeBoard();
   if (typeof window.CQ3D?.camera === 'function') window.CQ3D.camera();
 }
@@ -795,8 +803,7 @@ function resetBoardCamera() {
   saveBoardCamera();
 }
 
-function toggleBoardView() {
-  const view = $('#board').dataset.view === '3d' ? '2d' : '3d';
+function toggleBoardView(view = $('#board').dataset.view === '3d' ? '2d' : '3d') {
   setBoardView(view);
   try { localStorage.setItem(BOARD_VIEW_KEY, view); } catch (e) { /* storage may be blocked */ }
 }
@@ -804,33 +811,47 @@ function toggleBoardView() {
 function setBoardView(view) {
   const board = $('#board'), is3D = view === '3d';
   board.dataset.view = $('#boardwrap').dataset.view = view;
+  for (const button of $$('[data-view-choice][aria-pressed]')) {
+    button.setAttribute('aria-pressed', String(button.dataset.viewChoice === view));
+  }
   if (is3D) {
     board.setAttribute('aria-keyshortcuts', 'Shift+ArrowLeft Shift+ArrowRight Shift+ArrowUp Shift+ArrowDown');
     applyBoardCamera();
   } else {
     board.removeAttribute('aria-keyshortcuts');
     board.classList.remove('orbiting');
-    resetBoardCamera();
+    sizeBoard();
   }
   if (typeof window.CQ3D?.setActive === 'function') window.CQ3D.setActive(is3D);
 }
 
-function boardCameraScale(w, h, cs, roomW, roomH) {
+function fitBoardCamera(board, w, h, cs, roomW, roomH) {
   const yaw = boardCam.yaw * Math.PI / 180, tilt = boardCam.tilt * Math.PI / 180;
-  const c = Math.abs(Math.cos(yaw)), s = Math.abs(Math.sin(yaw));
-  const halfW = (w * c + h * s) / 2, halfH = (w * s + h * c) / 2;
-  // Use the nearest depth for the perspective bound, with room for raised artwork.
-  // The tallest model (King, about one square) rises by height x sin(tilt) on screen: keep that much headroom.
-  const distance = 3 * Math.max(w, h), art = cs * .32, rise = cs * Math.max(.32, Math.sin(tilt));
-  const projection = distance / (distance - halfH * Math.sin(tilt) - art);
-  return Math.min(.92, roomW / (2 * (halfW + art) * projection),
-    roomH / (2 * (halfH * Math.cos(tilt) + rise) * projection));
+  const c = Math.cos(yaw), s = Math.sin(yaw), ct = Math.cos(tilt), st = Math.sin(tilt);
+  const distance = 3 * Math.max(w, h);
+  let left = Infinity, right = -Infinity, top = Infinity, bottom = -Infinity;
+  // Project the board, its lip and the volume occupied by the raised pieces.
+  for (const [inset, z] of [[0, 0], [0, -clamp(cs * .18, 8, 18)], [cs * .1, cs * 1.15]]) {
+    for (const x of [-w / 2 + inset, w / 2 - inset]) {
+      for (const y of [-h / 2 + inset, h / 2 - inset]) {
+        const ry = x * s + y * c, perspective = distance / (distance - ry * st - z * ct);
+        const px = (x * c - y * s) * perspective, py = (ry * ct - z * st) * perspective;
+        left = Math.min(left, px); right = Math.max(right, px);
+        top = Math.min(top, py); bottom = Math.max(bottom, py);
+      }
+    }
+  }
+  const scale = Math.max(.01, Math.min(roomW / (right - left), roomH / (bottom - top)));
+  board.style.setProperty('--camera-scale', scale);
+  board.style.setProperty('--camera-x', (-scale * (left + right) / 2) + 'px');
+  board.style.setProperty('--camera-y', (-scale * (top + bottom) / 2) + 'px');
 }
 
 function sizeBoard() {
   if (!S) return;
   const wrap = $('#boardwrap'), b = $('#board'), W = S.st.W, H = S.st.H;
-  const is3D = b.dataset.view === '3d', roomW = wrap.clientWidth - 12, fullH = wrap.clientHeight - 12;
+  const is3D = b.dataset.view === '3d', roomW = wrap.clientWidth - (is3D ? 6 : 12);
+  const fullH = wrap.clientHeight - 12;
   // while tips are on, leave room under the board for the adviser bubble so it never covers the squares
   const reserve = S.tut && S.tut.on ? (is3D ? clamp(fullH - 120, 0, 215) : 215) : 0;
   const roomH = fullH - reserve;
@@ -839,7 +860,7 @@ function sizeBoard() {
   S.cs = Math.max(is3D ? 1 : 38, cs);
   if (is3D) {
     wrap.style.setProperty('--coach-space', reserve + 'px');
-    b.style.setProperty('--camera-scale', boardCameraScale(S.cs * W, S.cs * H, S.cs, Math.max(0, roomW), Math.max(0, roomH)));
+    fitBoardCamera(b, S.cs * W, S.cs * H, S.cs, roomW, roomH);
   } else if (S.cs * W > roomW && !S.panTip) {
     S.panTip = true; toast('Drag the map sideways to see all of it.');
   }
@@ -856,7 +877,7 @@ function startBoardDrag(e) {
   suppressBoardClick = false;
   boardDrag = null;
   $('#board').classList.remove('orbiting');
-  if ($('#board').dataset.view !== '3d') return;
+  if ($('#board').dataset.view !== '3d' || S?.over) return;
   boardDrag = { id: e.pointerId, x: e.clientX, y: e.clientY, cam: boardCam };
 }
 
@@ -865,13 +886,15 @@ function moveBoardDrag(e) {
   /* the button was let go outside the window or a dialog took it: end the drag instead of waiting for a pointerup that never comes */
   if (e.type === 'pointermove' && e.pointerType === 'mouse' && e.buttons === 0) { finishBoardDrag(e); return; }
   const dx = e.clientX - boardDrag.x, dy = e.clientY - boardDrag.y;
-  if (!suppressBoardClick && Math.hypot(dx, dy) <= 8) return;
-  suppressBoardClick = true;
+  const distance = Math.hypot(dx, dy), deadZone = e.pointerType === 'touch' ? 9 : 6;
+  if (!suppressBoardClick && distance <= deadZone) return;
   const board = $('#board');
-  if (board.dataset.view !== '3d') return; /* dragging is the player's own control, so it also works with reduced motion */
+  if (board.dataset.view !== '3d' || S?.over) return;
+  suppressBoardClick = true;
   if (e.type === 'pointermove' && !board.hasPointerCapture(e.pointerId)) board.setPointerCapture(e.pointerId);
   board.classList.add('orbiting');
-  setBoardCamera(boardDrag.cam.yaw + dx * .5, boardDrag.cam.tilt - dy * .35);
+  const travel = distance ? Math.max(0, distance - deadZone) / distance : 0;
+  setBoardCamera(boardDrag.cam.yaw + dx * travel * .25, boardDrag.cam.tilt - dy * travel * .175);
 }
 
 function finishBoardDrag(e) {
@@ -896,7 +919,7 @@ function buildDock() {
   POWER_ORDER.forEach(k => {
     const p = POWERS[k];
     if (!powerOn(k, L)) return;
-    const b = h('button', 'pw', ic(p.icon) + '<span class="pn">' + p.name + '</span><b class="cnt">0</b>');
+    const b = h('button', 'pw', ic(p.icon) + '<span class="pn">' + p.name + '</span><b class="cnt"></b>');
     b.id = 'pw-' + k; b.dataset.p = k;
     d.appendChild(b);
   });
@@ -972,7 +995,7 @@ function render() {
     }
     n.className = n.className.replace(/\b(s[1-5]|fog|shield|danger|mover|sel)\b/g, '').replace(/\s+/g, ' ').trim();
     n.classList.add('s' + s);
-    if (isFoe(st, s) && L.fog && !visible(i)) n.classList.add('fog');
+    if (!S.over && isFoe(st, s) && L.fog && !visible(i)) n.classList.add('fog');
     if (st.SH[i]) n.classList.add('shield');
     if (s === 1 && dng.has(i)) n.classList.add('danger');
     if (S.last && S.last[1] === i) n.classList.add('mover');
@@ -1012,7 +1035,7 @@ function labelSquares() {
   }
 }
 function boardKey(e) {
-  if (!S) return;
+  if (!S || S.over || modalKind === 'evolve') return;
   const sq = e.target.closest('.sq'); if (!sq) return;
   const i = +sq.dataset.i, W = S.st.W, N = S.st.N;
   if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (!S.over && !S.busy && S.turn === 1) tapCell(i); return; }
@@ -1103,19 +1126,22 @@ function hud() {
   }
   // dock
   const busy = S.busy || S.turn !== 1 || S.over;
+  $('#hud-view').disabled = S.over;
   $('#undo').disabled = busy || !S.undo.length || (S.tut && S.tut.vis);
   $('#hint').disabled = busy;
   $('#danger').classList.toggle('on', S.danger);
   let afford = false;
   POWER_ORDER.forEach(k => {
     const p = POWERS[k], b = $('#pw-' + k);
+    const evolve = k === 'mobilize';
     if (b) {
       const n = S.inv[k] || 0;
-      b.querySelector('.cnt').textContent = n;
-      b.classList.toggle('empty', n === 0); b.classList.toggle('armed', !!S.mode && S.mode.power === k);
+      b.querySelector('.cnt').textContent = evolve ? p.cost : n;
+      if (evolve) b.setAttribute('aria-label', 'Evolve, base price ' + p.cost + ' coins');
+      b.classList.toggle('empty', !evolve && n === 0); b.classList.toggle('armed', !!S.mode && S.mode.power === k);
       b.disabled = busy;
     }
-    if (powerOn(k, L) && S.wallet >= p.cost && (S.inv[k] || 0) < 3) afford = true;
+    if (powerOn(k, L) && (evolve ? powerTargets(k).length : S.wallet >= p.cost && (S.inv[k] || 0) < 3)) afford = true;
   });
   const bd = $('#armory-badge'); if (bd) bd.classList.toggle('hidden', !afford || !armoryLevel());
 }
@@ -1167,10 +1193,14 @@ function onBoardTap(e) {
   if (sq) tapCell(+sq.dataset.i);
 }
 function tapCell(i) {
+  if (!S || S.over || S.busy || S.turn !== 1 || modalKind === 'evolve') return;
   const st = S.st, v = st.B[i];
   S.hint = null;
   if (S.mode) {
-    if (S.tgts.includes(i)) applyPower(S.mode.power, i);
+    if (S.tgts.includes(i)) {
+      if (S.mode.power === 'mobilize') openEvolve(i);
+      else applyPower(S.mode.power, i);
+    }
     else { S.mode = null; S.tgts = []; render(); }
     return;
   }
@@ -1206,6 +1236,7 @@ function playerMove(m) {
   S.busy = true; S.sel = -1; S.moves = []; S.hint = null;
   const prevOwn = st.OW[m.t];
   const res = apply(st, m);
+  rememberFallenKing(res.cap, m.t);
   if (m.k === 2) { beam(m.f, m.t); sfx('shot'); }
   else sfx(res.cap ? 'cap' : 'move');
   if (res.cap) { award(PTS[typeOf(res.cap)], m.t, NAMES[typeOf(res.cap)]); if (res.cap % 10 !== 6) boom(m.t); }
@@ -1254,6 +1285,7 @@ function aiStep(k) {
   }
   const hid = !!L.fog && isFoe(st, side) && !visible(mv.k === 2 ? mv.f : mv.t); /* worked out before the move, while your spotters are still alive */
   const res = apply(st, mv);
+  rememberFallenKing(res.cap, mv.t);
   if (mv.k === 2) { if (!hid) beam(mv.f, mv.t); sfx(hid ? 'move' : 'shot'); } else sfx(hid ? 'move' : res.cap ? 'cap' : 'move');
   if (res.cap) { if (sideOf(res.cap) === 1) S.lost++; if (res.cap % 10 !== 6 && !hid) boom(mv.t); }
   S.last = hid ? null : [mv.f, mv.t];
@@ -1267,7 +1299,7 @@ function endEnemy() {
   const run = { round: S.round, hold: S.hold }, res = closeRound(st, L, run);
   S.round = run.round; S.hold = run.hold;
   if (res.melted.length) {
-    res.drowned.forEach(d => { boom(d.i); if (sideOf(d.v) === 1) S.lost++; });
+    res.drowned.forEach(d => { rememberFallenKing(d.v, d.i); boom(d.i); if (sideOf(d.v) === 1) S.lost++; });
     const mine = res.drowned.filter(d => sideOf(d.v) === 1).length, theirs = res.drowned.filter(d => isFoe(st, sideOf(d.v))).length;
     toast('The ice cracked.' + (mine ? ' You lost ' + mine + (mine === 1 ? ' piece.' : ' pieces.') : '') + (theirs ? ' The enemy lost ' + theirs + (theirs === 1 ? ' piece.' : ' pieces.') : ''), mine ? 'foe' : 'gold');
     sfx('shot'); render();
@@ -1324,14 +1356,15 @@ function powerTargets(k) {
     if (k === 'reinforce') { if (!v && st.TR[i] === 0 && st.OW[i] === 1 && ((i / st.W) | 0) !== 0 && !(st.IC[i] && st.IC[i] <= S.round + 1)) out.push(i); }
     else if (k === 'fortify') { if (s === 1 && !st.SH[i]) out.push(i); }
     else if (k === 'airstrike') { if (v && isFoe(st, s) && t !== 6 && !st.SH[i] && shown(i)) out.push(i); }
-    else if (k === 'mobilize') { if (s === 1 && t >= 1 && t <= 4) out.push(i); }
+    else if (k === 'mobilize') { if (s === 1 && t !== 6 && st.TR[i] === 0) out.push(i); }
     else if (k === 'annex') { if (v && isFoe(st, s) && t !== 6 && t !== 5 && !st.SH[i] && st.OW[i] === 1 && shown(i)) out.push(i); }
   }
   return out;
 }
 function armPower(k) {
   if (!S || S.busy || S.turn !== 1 || S.over) return;
-  if (!(S.inv[k] > 0)) return openShop();
+  if (!powerOn(k, S.L)) return;
+  if (k !== 'mobilize' && !(S.inv[k] > 0)) return openShop();
   if (S.powerUsed) return toast('One Power per turn.');
   if (S.mode && S.mode.power === k) { S.mode = null; S.tgts = []; return render(); }
   S.sel = -1; S.moves = []; S.hint = null;
@@ -1343,15 +1376,41 @@ function armPower(k) {
   if (!t.length) return toast('No valid target for ' + POWERS[k].name + '.');
   S.mode = { power: k }; S.tgts = t; render();
 }
-function applyPower(k, i) {
+function openEvolve(i) {
+  const from = typeOf(S.st.B[i]);
+  const options = EVOLVE_TYPES.filter(to => to !== from).map(to => {
+    const cost = evolvePrice(from, to);
+    return '<button type="button" class="btn ghost" data-act="evolve-piece" data-i="' + i + '" data-t="' + to + '"' +
+      (S.wallet < cost ? ' disabled' : '') + '><span>' + NAMES[to] + '</span><b>' + cost + ' coins</b></button>';
+  }).join('');
+  openModal('<div class="menu"><h2>Evolve ' + NAMES[from] + '</h2><p class="fine">You have ' + S.wallet +
+    ' coins.</p><div class="evolve-options">' + options + '</div><div class="row">' +
+    '<button type="button" class="btn ghost" data-act="cancel-evolve">Cancel</button></div></div>', 'evolve');
+}
+
+function closeEvolve() {
+  closeModal();
+  $('#pw-mobilize')?.focus();
+}
+
+function applyPower(k, i, to) {
+  if (!S || S.over || S.busy || S.turn !== 1 || S.powerUsed || S.mode?.power !== k || !S.tgts.includes(i)) return;
   const st = S.st;
+  let cost;
+  if (k === 'mobilize') {
+    const v = st.B[i];
+    cost = v && sideOf(v) === 1 ? evolvePrice(typeOf(v), to) : null;
+    if (cost === null || S.wallet < cost) return;
+    if (modalKind === 'evolve') closeEvolve();
+  }
   S.undo.push(snapshot()); if (S.undo.length > 12) S.undo.shift();
   if (k === 'reinforce') { st.B[i] = 11; st.ID[i] = st.nextId++; S.spawn.add(st.ID[i]); st.OW[i] = 1; }
   else if (k === 'fortify') { st.SH[i] = 1; }
   else if (k === 'airstrike') { boom(i); st.B[i] = 0; st.ID[i] = 0; }
-  else if (k === 'mobilize') { st.B[i] = 10 + typeOf(st.B[i]) + 1; }
+  else if (k === 'mobilize') { st.B[i] = 10 + to; S.wallet -= cost; }
   else if (k === 'annex') { st.B[i] = 10 + typeOf(st.B[i]); }
-  S.inv[k]--; S.powerUsed = true; S.mode = null; S.tgts = []; S.hint = null;
+  if (k !== 'mobilize') S.inv[k]--;
+  S.powerUsed = true; S.mode = null; S.tgts = []; S.hint = null;
   sfx('power'); fxEl(i, 'ping', '', 800);
   render();
   tutEvent('use:' + k);
@@ -1365,12 +1424,15 @@ function openShop(purchase = '') {
     const p = POWERS[k], n = S.inv[k] || 0, locked = !powerOn(k, L);
     return '<div class="shopcard' + (locked ? ' locked' : '') + (purchase === k ? ' purchased' : '') + '" id="shop-' + k + '" style="--i:' + i + '"><span class="pi">' + ic(locked ? 'lock' : p.icon) + '</span>' +
       '<span class="pd"><b>' + p.name + '</b><small>' + (locked ? 'Unlocks in Mission ' + p.at : p.desc) + '</small></span>' +
-      (locked ? '' : '<span class="pb"><em>Owned ' + n + '/3</em><button class="btn small" data-act="buy" data-p="' + k + '"' + (S.wallet < p.cost || n >= 3 ? ' disabled' : '') + '>Buy ' + p.cost + '</button></span>') + '</div>';
+      (locked ? '' : k === 'mobilize' ? '<span class="pb"><em>Base ' + p.cost + '</em><button class="btn small" data-act="arm-evolve"' +
+        (S.powerUsed || !powerTargets(k).length ? ' disabled' : '') + '>Choose piece</button></span>' :
+        '<span class="pb"><em>Owned ' + n + '/3</em><button class="btn small" data-act="buy" data-p="' + k + '"' +
+        (S.wallet < p.cost || n >= 3 ? ' disabled' : '') + '>Buy ' + p.cost + '</button></span>') + '</div>';
   }).join('');
   const ssOwn = !!S.st.sidestep[1];
   const ssCard = '<div class="shopcard' + (purchase === 'sidestep' ? ' purchased' : '') + '" id="shop-sidestep" style="--i:' + POWER_ORDER.length + '"><span class="pi">' + ic('up') + '</span><span class="pd"><b>Sidestep Orders</b><small>Permanent. A pawn that cannot move forward may step sideways onto empty land.</small></span><span class="pb"><em>' + (ssOwn ? 'Owned' : 'Upgrade') + '</em><button class="btn small" data-act="buy-ss"' + (ssOwn || S.wallet < SS_COST ? ' disabled' : '') + '>' + (ssOwn ? 'Owned' : 'Buy ' + SS_COST) + '</button></span></div>';
   openModal('<div class="shop' + (purchase ? ' purchase-update' : '') + '"><div class="eyebrow">Spend your coins</div><h2>The Armory</h2><div class="wallet">' + ic('coin') + '<b>' + S.wallet + '</b> coins</div>' +
-    '<div class="shoplist">' + cards + ssCard + '</div><p class="fine">Use one Power per turn. Powers do not use up your move. Keep up to 3 of each.</p>' +
+    '<div class="shoplist">' + cards + ssCard + '</div><p class="fine">Use one Power per turn. Powers do not use up your move. Stock up to 3 of each power you buy in advance.</p>' +
     '<div class="row"><button class="btn primary" id="shop-close" data-act="close-shop">Done</button></div></div>', 'shop');
   tutEvent('armory-open'); tutShow();
 }
@@ -1381,6 +1443,7 @@ function buySS() {
 }
 function buy(k) {
   const p = POWERS[k];
+  if (k === 'mobilize') { closeShop(); return armPower(k); }
   if (S.wallet < p.cost || (S.inv[k] || 0) >= 3) return;
   S.wallet -= p.cost; S.inv[k] = (S.inv[k] || 0) + 1; sfx('coin');
   hud(); openShopKeep(k); tutEvent('buy:' + k);
@@ -1401,6 +1464,74 @@ function hint() {
 }
 
 /* ---------- end of battle ---------- */
+function rememberFallenKing(v, i) {
+  if (typeOf(v) === 6 && isFoe(S.st, sideOf(v))) S.fallenKing = { v, i };
+}
+
+function burstDirection(node, x, y, strength) {
+  const angle = Math.atan2(y, x) + (Math.random() - .5) * .7;
+  const distance = strength * (1 + Math.random());
+  node.style.setProperty('--burst-x', Math.cos(angle) * distance);
+  node.style.setProperty('--burst-y', Math.sin(angle) * distance);
+  node.style.setProperty('--burst-z', .5 + Math.random() * 2);
+  node.style.setProperty('--burst-spin', (Math.random() - .5) * 580);
+}
+
+function resultBurst(i, count) {
+  const { c, r } = cellXY(i);
+  const burst = h('div', 'cell result-burst');
+  burst.style.setProperty('--x', c);
+  burst.style.setProperty('--y', r);
+  for (let j = 0; j < count; j++) {
+    const shard = h('i', 'result-shard'), angle = j * 2 * Math.PI / count;
+    burstDirection(shard, Math.cos(angle), Math.sin(angle), 2.2);
+    burst.appendChild(shard);
+  }
+  $('#fx-layer').appendChild(burst);
+}
+
+function playBattleResult(won, reduced) {
+  const board = $('#board'), { st } = S;
+  const center = Math.floor(st.H / 2) * st.W + Math.floor(st.W / 2);
+  const kings = new Set();
+  if (won && S.fallenKing) {
+    const { v, i } = S.fallenKing, { c, r } = cellXY(i), side = sideOf(v);
+    const ghost = h('div', 'cell pc s' + side + ' result-king', '<div class="disc">' + pieceSVG('k') +
+      '<span class="token-rim" aria-hidden="true"></span></div>');
+    ghost.dataset.t = 6;
+    ghost.style.setProperty('--x', c); ghost.style.setProperty('--y', r);
+    $('#pc-layer .dead[data-t="6"]')?.remove();
+    $('#pc-layer').appendChild(ghost);
+    burstDirection(ghost, 0, -1, 1.7);
+    kings.add(i);
+  }
+  for (let i = 0; i < st.N; i++) {
+    const { c, r } = cellXY(i), node = S.nodes.get(st.ID[i]);
+    if (!won && !reduced) burstDirection(S.sq[i], c - st.W / 2 + .5, r - st.H / 2 + .5, 1.8);
+    if (!node) continue;
+    if (!won || (typeOf(st.B[i]) === 6 && isFoe(st, sideOf(st.B[i])))) {
+      node.classList.add(won ? 'result-king' : 'burst-piece');
+      if (won) kings.add(i);
+      if (!reduced) burstDirection(node, c - st.W / 2 + .5, r - st.H / 2 + .5, 2.7);
+    } else if (st.team[sideOf(st.B[i])] === st.team[1]) {
+      node.classList.add('result-winner');
+    }
+    node.classList.remove('fog');
+  }
+  if (won) {
+    if (!kings.size) kings.add(S.last?.[1] ?? center);
+    for (const i of kings) resultBurst(i, reduced ? 0 : 30);
+  } else {
+    resultBurst(center, reduced ? 0 : 36);
+    if (!reduced) {
+      resultBurst(Math.floor(st.H / 3) * st.W + Math.floor(st.W / 3), 16);
+      resultBurst(Math.floor(2 * st.H / 3) * st.W + Math.floor(2 * st.W / 3), 16);
+    }
+  }
+  board.dataset.result = won ? 'won' : 'lost';
+  window.CQ3D?.result?.(won ? 'won' : 'lost');
+}
+
 function winReason(st, L) {
   let top = false, ek = false, ep = 0;
   for (let i = 0; i < st.N; i++) {
@@ -1420,10 +1551,16 @@ function winReason(st, L) {
   return 'The enemy has fallen.';
 }
 function endBattle(w, why) {
-  if (S.over) return;
+  if (!S || S.over) return;
   S.over = true; S.busy = true; S.sel = -1; S.moves = []; S.mode = null; S.tgts = [];
+  setMissionCard(false); setViewChoices(false); hideHudTip();
+  if (modalKind && !S.paused) closeModal();
   hideCoach(); render();
   const L = S.L, won = w === 1;
+  const reduced = reducedMotion.matches;
+  const delay = window.CR?.resultDelay ?? (reduced ? 650 : 3000);
+  MUSIC.play(won ? 'win' : 'lose');
+  if (delay > 0) { try { playBattleResult(won, reduced); } catch (err) { /* the scorecard must still open */ } }
   const sr = P.series[S.li] = P.series[S.li] || { w: 0, l: 0, best: 0 };
   const need = L.bo === 3 ? 2 : 1; /* wins to clear the mission: boss missions are best of 3, the rest are one game */
   let rows = '', stars = 0, cleared = false, failed = false;
@@ -1452,7 +1589,6 @@ function endBattle(w, why) {
   } else {
     sr.l++; failed = sr.l >= need; sfx('lose');
   }
-  MUSIC.play(won ? 'win' : 'lose', { delay: won ? 1400 : 900 });   /* after the short synth sting */
   const lastBuilt = S.li === LEVELS.length - 1, last = lastBuilt && LEVELS.length >= TOTAL_LEVELS, next = LEVELS[S.li + 1];
   const score = sr.w + ' to ' + sr.l;
   if (cleared || failed) P.series[S.li] = { w: 0, l: 0, best: cleared ? sr.best : 0 };
@@ -1482,8 +1618,6 @@ function endBattle(w, why) {
     startModalCounts(160, 70);
   }
   };
-  /* Let the last move play out before the sheet covers the board. Tests set CR.resultDelay = 0. */
-  const delay = window.CR && window.CR.resultDelay != null ? window.CR.resultDelay : (cleared ? 900 : 700);
   if (delay > 0) setTimeout(showResult, delay); else showResult();
 }
 
@@ -1648,7 +1782,17 @@ function setMissionCard(open) {
   $('#mission-card').hidden = !open;
   $('#obj').setAttribute('aria-expanded', String(open));
   $('#meter-toggle').setAttribute('aria-expanded', String(open));
-  if (open) hideHudTip();
+  if (open) { hideHudTip(); setViewChoices(false); }
+}
+
+function setViewChoices(open) {
+  $('#view-choices').hidden = !open;
+  $('#hud-view').setAttribute('aria-expanded', String(open));
+}
+
+function closeViewChoices() {
+  setViewChoices(false);
+  $('#hud-view').focus();
 }
 
 let activeHudTip = null;
@@ -1659,6 +1803,22 @@ function hideHudTip() {
 
 function wireHud() {
   const card = $('#mission-card'), game = $('#scr-game');
+  const choices = $('#view-choices');
+  $('#hud-view').onclick = () => {
+    if (!S || S.over) return;
+    setMissionCard(false);
+    setViewChoices(choices.hidden);
+    if (!choices.hidden) $('[aria-pressed="true"]', choices).focus();
+  };
+  choices.onclick = e => {
+    const button = e.target.closest('[data-view-choice]');
+    if (!button || S?.over) return;
+    const view = button.dataset.viewChoice;
+    if (view === 'reset') resetBoardCamera();
+    else toggleBoardView(view);
+    closeViewChoices();
+    sizeBoard();
+  };
   let opener = null, swipeY = null;
   for (const button of [$('#obj'), $('#meter-toggle')]) {
     button.onclick = () => { opener = button; setMissionCard(card.hidden); };
@@ -1672,6 +1832,7 @@ function wireHud() {
   }, { passive: true });
   game.addEventListener('click', e => {
     if (!e.target.closest('.battle-hud') || e.target.closest('#btn-menu')) setMissionCard(false);
+    if (!e.target.closest('#hud-view, #view-choices')) setViewChoices(false);
     if (!e.target.closest('[data-hud-tip]')) hideHudTip();
   }, true);
   for (const button of $$('[data-hud-tip]')) {
@@ -1687,7 +1848,7 @@ function wire() {
   if (typeof window.CQ3D?.init === 'function') window.CQ3D.init($('#board'));
   let boardView = '3d';
   try { if (localStorage.getItem(BOARD_VIEW_KEY) === '2d') boardView = '2d'; } catch (e) { /* storage may be blocked */ }
-  if (boardView === '3d') loadBoardCamera();
+  loadBoardCamera();
   setBoardView(boardView);
   wireHud();
   const board = $('#board');
@@ -1734,6 +1895,7 @@ function wire() {
       }
       if (e.target.id === 'modal') {
         if (S?.paused) resumeBattle();
+        else if (modalKind === 'evolve') closeEvolve();
         else if (modalKind === 'brief' || modalKind === 'menu') { closeModal(); tutShow(); }
       }
       return;
@@ -1755,6 +1917,9 @@ function wire() {
     else if (a === 'resume') resumeBattle();
     else if (a === 'deploy') { const i = +b.dataset.i, L = LEVELS[i]; curtain('Mission ' + L.n, L.name, () => startBattle(i), { music: 'build' }); }
     else if (a === 'buy') buy(b.dataset.p);
+    else if (a === 'arm-evolve') buy('mobilize');
+    else if (a === 'evolve-piece' && modalKind === 'evolve') applyPower('mobilize', +b.dataset.i, +b.dataset.t);
+    else if (a === 'cancel-evolve') closeEvolve();
     else if (a === 'close-shop') closeShop();
     else if (a === 'to-map') loader(() => { closeModal(); S = null; renderMap(); show('scr-map'); });
     else if (a === 'to-home') loader(() => { closeModal(); S = null; renderTitle(); show('scr-title'); });
@@ -1781,7 +1946,7 @@ function wire() {
     else if (a === 'dev-play') { const i = +b.dataset.i; closeModal(); S = null; startBattle(i, { dev: true }); }
     else if (a === 'dev-unlock') { LEVELS.forEach((_, i) => { P.stars[i] = P.stars[i] || 1; }); save(); toast('All missions unlocked.'); }
     else if (a === 'dev-points') { P.points += 200; save(); toast('+200 coins (applies to the next battle).'); }
-    else if (a === 'dev-powers') { POWER_ORDER.forEach(k => { P.inv[k] = 3; }); save(); toast('3 of every power (applies to the next battle).'); }
+    else if (a === 'dev-powers') { POWER_ORDER.filter(k => k !== 'mobilize').forEach(k => { P.inv[k] = 3; }); save(); toast('3 of each stockable power (applies to the next battle).'); }
     else if (a === 'buy-ss') buySS();
     else if (a === 'brief-next') { BR.p++; renderBrief(); }
     else if (a === 'brief-back') { BR.p--; renderBrief(); }
@@ -1822,8 +1987,10 @@ function wire() {
     if (e.key !== 'Escape' || S?.leaving) return;
     if (S?.paused) resumeBattle();
     else if (modalKind === 'shop') closeShop();
+    else if (modalKind === 'evolve') closeEvolve();
     else if (modalKind && modalKind !== 'result') closeModal();
     else if (activeHudTip) hideHudTip();
+    else if (!$('#view-choices').hidden) closeViewChoices();
     else if (!$('#mission-card').hidden) { setMissionCard(false); $('#obj').focus(); }
   });
 }

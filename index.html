@@ -75,7 +75,13 @@
       <div class="top">
         <button id="btn-menu" class="iconbtn" aria-label="Menu"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
         <button id="obj" class="ttl" type="button" aria-controls="mission-card" aria-expanded="false"><small id="lv-num">Mission 1</small><b id="lv-name">Boot Camp</b></button>
+        <button id="hud-view" class="hud-view" type="button" aria-expanded="false" aria-controls="view-choices">View</button>
         <button type="button" id="pts" data-hud-tip aria-describedby="tip-coins" class="pts" aria-label="Coins"><svg class="ic coinic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9.5 9.6c0-1.2 1.1-1.8 2.5-1.8s2.5.6 2.5 1.8-1.1 1.6-2.5 2-2.5.8-2.5 2 1.1 1.8 2.5 1.8 2.5-.6 2.5-1.8"/></svg><span id="pts-n">0</span></button>
+      </div>
+      <div id="view-choices" class="view-choices" role="group" aria-label="Board view" hidden>
+        <button class="hud-view" type="button" data-view-choice="3d" aria-pressed="true">3D</button>
+        <button class="hud-view" type="button" data-view-choice="2d" aria-pressed="false">2D</button>
+        <button class="hud-view" type="button" data-view-choice="reset" aria-label="Reset 3D camera">Reset</button>
       </div>
       <div class="hud-land">
         <div id="meter" class="meter">

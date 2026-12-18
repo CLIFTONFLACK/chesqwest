@@ -7,6 +7,8 @@
 const TY = { p: 1, n: 2, b: 3, r: 4, q: 5, k: 6, a: 7, f: 8, g: 9, j: 0 };
 const TK = ['j', 'p', 'n', 'b', 'r', 'q', 'k', 'a', 'f', 'g'];
 const VAL = [340, 100, 320, 330, 500, 900, 20000, 350, 300, 280];
+const EVOLVE_TYPES = [TY.p, TY.n, TY.b, TY.r, TY.q];
+const EVOLVE_VALUE = [3, 1, 3, 3, 5, 9, null, 4, 3, 3];
 const PTS = [12, 5, 10, 10, 15, 25, 0, 12, 12, 8];
 const NAMES = ['Jet', 'Pawn', 'Knight', 'Bishop', 'Rook', 'Queen', 'King', 'Artillery', 'Fleet', 'Barge'];
 const D8 = [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]];
@@ -18,6 +20,11 @@ const KNJ = [[-2, -1], [-2, 1], [-1, -2], [-1, 2], [1, -2], [1, 2], [2, -1], [2,
    By default every side is its own team (a free-for-all). L.teams = { 4: 1 } puts side 4 on your team (an ally); { 4: 1, 5: 2 } makes it two against two. */
 const sideOf = v => (v >= 50 ? 5 : v >= 40 ? 4 : v >= 30 ? 3 : v >= 20 ? 2 : 1);
 const typeOf = v => v % 10;
+
+function evolvePrice(from, to) {
+  if (!EVOLVE_VALUE[from] || from === to || !Number.isInteger(from) || !EVOLVE_TYPES.includes(to)) return null;
+  return Math.max(10, 40 + 10 * (EVOLVE_VALUE[to] - EVOLVE_VALUE[from]));
+}
 /* True when sides a and b are enemies. The militia (3) is an enemy of everyone. */
 const hostile = (st, a, b) => a !== b && (a === 3 || b === 3 || st.team[a] !== st.team[b]);
 /* True when side s is a hostile army from your point of view (side 1). */

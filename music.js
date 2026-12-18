@@ -123,7 +123,9 @@ const MUSIC = (() => {
     const my = ++seq;
     if (o.delay) { setTimeout(() => { if (seq === my) play(name); }, o.delay); return; }
     if (cur && !cur.dead && cur.name === name) { want = name; return; }
-    if (cur && !cur.dead && holdUntil > performance.now() && cur.next) { cur.next = name; want = name; return; }
+    if (name !== 'win' && name !== 'lose' && cur && !cur.dead && holdUntil > performance.now() && cur.next) {
+      cur.next = name; want = name; return;
+    }
     want = name;
     if (isMuted() || !ensure() || AC.state !== 'running') return;   /* waits for a first tap */
     go(name, undefined, () => seq === my && !(cur && !cur.dead && cur.name === name));
