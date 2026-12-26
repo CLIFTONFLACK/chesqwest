@@ -31,13 +31,14 @@ const ACTS = [
 ACTS.forEach(a => { a.from = (a.n - 1) * 7 + 1; a.to = a.n * 7; a.playable = a.n <= 14; });
 ACTS.push({ n: 15, name: 'Joint Chiefs and Superpower', domain: 'mixed', theme: 'world', tier: 5, blurb: 'A war of two teams, then the final.', from: 99, to: 100, playable: true });
 
+/* cost = coins. max = how many of it one player can buy in one game (no max = no limit, but never more than 3 in stock). */
 const POWERS = {
   reinforce: { name: 'Reinforce', cost: 25, at: 17, icon: 'plus', short: 'Drop a Pawn', desc: 'Drop a new Pawn on any empty square you own.' },
   fortify:   { name: 'Fortify',   cost: 20, at: 18, icon: 'shield', short: 'Shield a piece', desc: 'Shield one of your pieces. It cannot be captured until the enemy turn ends.' },
   airstrike: { name: 'Airstrike', cost: 45, at: 25, icon: 'target', short: 'Destroy a piece', desc: 'Destroy any enemy piece except the King, anywhere on the board.' },
   mobilize:  { name: 'Evolve', cost: 40, at: 26, icon: 'up', short: 'Change a piece type', desc: 'Evolve one of your pieces other than the King into a different type: Pawn, Knight, Bishop, Rook or Queen. Base price 40 coins. The final price depends on the types.' },
-  blitz:     { name: 'Blitz',     cost: 35, at: 33, icon: 'bolt', short: 'Move twice', desc: 'Take two moves this turn. Your next move does not end the turn.' },
-  annex:     { name: 'Annex',     cost: 50, at: 34, icon: 'flag', short: 'Flip an invader', desc: 'Convert an enemy piece (not King or Queen) standing on your territory to your side.' }
+  blitz:     { name: 'Blitz',     cost: 60, max: 2, at: 33, icon: 'bolt', short: 'Move twice', desc: 'Take two moves this turn. Your next move does not end the turn. Up to 2 in each game.' },
+  annex:     { name: 'Annex',     cost: 60, at: 34, icon: 'flag', short: 'Flip an invader', desc: 'Convert an enemy piece (not King or Queen) that is on your land, or on a square beside it.' }
 };
 const POWER_ORDER = ['reinforce', 'fortify', 'airstrike', 'mobilize', 'blitz', 'annex'];
 /* A power is on sale in a level only if the level lists it. */
@@ -61,6 +62,8 @@ function mk(n, o) {
     L.ai = { d, noise: Math.max(0, AI_BASE[act - 1] + AI_SLOT[slot - 1]) };
   }
   if (!L.bonus) L.bonus = { turns: Math.round(L.maxRounds * 0.55), loss: slot === 7 ? 3 : 2 };
+  /* surviving is scored on the turn after the last one, so the turn star may never ask for less */
+  if (L.survive) L.bonus.turns = Math.max(L.bonus.turns, L.survive + 1);
   if (!L.chips) L.chips = L.news.slice(0, 4).map(x => x.t);
   return L;
 }
@@ -97,20 +100,20 @@ const LEVELS = [
     goalShort: 'Reach the top row, or capture the scout.',
     news: [
       { k: 'claim', t: 'Territory', d: 'Every square you step on becomes yours.' },
-      { k: 'coin', t: 'Coins', d: 'Land and captures earn coins. You can spend them in the Armory later.' }
+      { k: 'coin', t: 'Coins', d: 'Land and captures earn coins. When you win, they add to your score.' }
     ],
     steps: [
       { a: 'sq:4,0', title: 'Claim ground', t: 'Tap the glowing pawn. Every square you step on becomes yours.', w: 'select', sel: [[4, 0]] },
       { a: 'sq:3,0', title: 'Step forward', t: 'Move forward. Watch the square change to your colour.', w: 'move', mv: [[3, 0]] },
-      { a: '#pts', title: 'Coins', t: 'Land and captures earn coins. They carry over to the next mission.', w: 'next' }
+      { a: '#pts', title: 'Coins', t: 'Land and captures earn coins. When you win, they add to your score.', w: 'next' }
     ]
   }),
   mk(3, {
-    name: 'Pawn Storm', sub: 'Five against three',
+    name: 'Pawn Storm', sub: 'Five against four',
     map: ['.....', '.....', '.....', '.....', '.....'],
     pcs: ['.....', 'p.pp.', '.p...', '.....', 'PPPPP'],
     ownRows: 1, flag: true, maxRounds: 30, bonus: { turns: 12, loss: 2 },
-    hype: ['FIVE VS THREE.', 'ADVANCE TOGETHER.', 'LEAVE NO PAWN BEHIND.'],
+    hype: ['FIVE VS FOUR.', 'ADVANCE TOGETHER.', 'LEAVE NO PAWN BEHIND.'],
     brief: 'A wider front and a sharper enemy. Pawns that stand side by side protect each other, so advance together.',
     goal: 'Plant your flag on the top row, or capture every enemy pawn.', goalShort: 'Reach the top row, or capture all enemy pawns.',
     news: [{ k: 'p', t: 'Pawn chains', d: 'A pawn with a friend diagonally behind it is hard to capture for free.' }, { k: 'hint', t: 'Smarter enemy', d: 'The enemy goes for captures more often.' }],
@@ -129,12 +132,12 @@ const LEVELS = [
     steps: [{ a: '#turnctr', title: 'The clock', t: 'The turn counter shows how long you must last. Hold the bottom row and take any pawn that comes close.', w: 'next' }]
   }),
   mk(5, {
-    name: 'Crossfire', sub: 'Six pawns attack',
+    name: 'No Mistakes', sub: 'Five against four',
     map: ['.....', '.....', '.....', '.....', '.....', '.....'],
     pcs: ['..p..', 'p.p.p', '.....', '.....', 'PPPPP', '.....'],
     ownRows: 1, flag: true, maxRounds: 30, bonus: { turns: 14, loss: 2 }, ai: { d: 1, noise: 140 },
-    hype: ['SIX AGAINST FIVE.', 'A SHARPER FOE.', 'NO MISTAKES.'],
-    brief: 'The enemy has one more pawn and plays carefully. Do not give away pawns for free.',
+    hype: ['FIVE AGAINST FOUR.', 'A SHARPER FOE.', 'COUNT BEFORE YOU STEP.'],
+    brief: 'You have one more pawn, but this enemy plays carefully. Do not give away pawns for free.',
     goal: 'Plant your flag on the top row, or capture every enemy pawn.', goalShort: 'Reach the top row, or capture all enemy pawns.',
     news: [{ k: 'hint', t: 'Sharper enemy', d: 'This enemy rarely gives pawns away. Use Hint when you are unsure.' }],
     steps: [{ a: '#obj', title: 'Careful now', t: 'Count attackers and defenders before you step forward. Tap Danger to see what the enemy can take.', w: 'next' }]
@@ -184,11 +187,11 @@ const LEVELS = [
     pcs: ['r.k..', '.pp..', '.....', '..PP.', '..K.R'],
     king: true, promo: 'r', maxRounds: 30,
     hype: ['THEIR ROOK HUNTS.', 'GUARD YOUR KING.', 'THEN STRIKE.'],
-    brief: 'The enemy has a Rook too. A red glow shows what they can capture. Keep your King out of its lines.',
+    brief: 'The enemy has a Rook too. An amber ! shows what they can capture. Keep your King out of its lines.',
     goal: 'Capture the enemy King. Protect yours.', goalShort: 'Capture the enemy King. Protect yours.',
-    news: [{ k: 'k', t: 'King safety', d: 'A piece that stands in a Rook line can be taken. Watch for red glows.' }],
+    news: [{ k: 'k', t: 'King safety', d: 'A piece that stands in a Rook line can be taken. Watch for the amber !.' }],
     steps: [
-      { a: 'sq:4,2', title: 'Protect your King', t: 'This is your King. If you lose it, you lose the game. A red glow means a piece can be captured.', w: 'next' },
+      { a: 'sq:4,2', title: 'Protect your King', t: 'This is your King. If you lose it, you lose the game. An amber ! means a piece can be captured.', w: 'next' },
       { a: '#obj', title: 'Your goal', t: 'Capture the enemy King at the top. Stuck? Tap Hint.', w: 'next' }
     ]
   }),
@@ -210,7 +213,7 @@ const LEVELS = [
   mk(11, {
     name: 'The Convoy', sub: 'Escort the Rook home',
     map: ['.....', '.....', '.....', '.....', '.....', '.....'],
-    pcs: ['..r..', 'p...p', '..p..', '.....', 'P...P', '..R..'],
+    pcs: ['..r..', 'p.p.p', '.....', '.....', 'P.P.P', '..R..'],
     escort: 'r', maxRounds: 30, bonus: { turns: 14, loss: 2 },
     hype: ['ONE ROOK.', 'ONE ROAD.', 'GET IT HOME.'],
     brief: 'Your Rook carries the orders. Get it to the top row. If it falls, the mission fails.',
@@ -291,11 +294,11 @@ const LEVELS = [
     hype: ['THE TREASURY IS OPEN.', 'REINFORCE.', 'BUY YOUR VICTORY.'],
     brief: 'The treasury is open. Your people will pay for Powers that bend the rules. The first one: Reinforce.',
     goal: 'Capture the enemy King. Spend coins in the Armory to gain an edge.', goalShort: 'Capture the enemy King. Use the Armory.',
-    news: [{ k: 'armory', t: 'The Armory', d: 'Spend coins on powers. Reinforce adds a pawn on your land.' }],
+    news: [{ k: 'armory', t: 'The Armory', d: 'Spend coins on powers. Reinforce adds a pawn on your land.' }, { k: 'coin', t: 'Coins', d: 'Each mission starts with its own coins. Coins and powers do not carry over.' }],
     steps: [
       { a: '#armory', title: 'The Armory', t: 'You have coins. Tap the Armory to see what you can buy.', w: 'armory-open' },
       { a: '#shop-reinforce', fb: '#armory', title: 'Buy Reinforce', t: 'Reinforce costs 25 coins. It places a new pawn on any empty square you own. Tap Buy.', w: 'buy:reinforce' },
-      { a: '#shop-close', title: 'Back to the fight', t: 'Your power is saved for later. Close the Armory.', w: 'armory-close' },
+      { a: '#shop-close', title: 'Back to the fight', t: 'Your power is ready when you need it. Close the Armory.', w: 'armory-close' },
       { a: '#pw-reinforce', pos: 'top', title: 'Use your power', t: 'Tap Reinforce, then tap a glowing square on your land. A power does not use up your move.', w: 'use:reinforce' }
     ]
   }),
@@ -385,7 +388,7 @@ const LEVELS = [
   mk(25, {
     name: 'Siege of the Pass', sub: 'Survive, with Airstrike',
     map: ['.......', '.......', '.^...^.', '...C...', '.^...^.', '.......', '.......'],
-    pcs: ['r.bkb.r', 'pnpqpnp', '.......', '.......', '.......', '.PPQPP.', 'R.BKB.R'],
+    pcs: ['r.bkb.r', 'pnqppnp', '.......', '.......', '.......', '.PPPQP.', 'R.BKB.R'],
     king: true, income: true, promo: 'q', survive: 10, maxRounds: 16, grant: 100, powers: ['reinforce', 'fortify', 'airstrike'], bonus: { turns: 14, loss: 3 },
     hype: ['THEY OUTNUMBER YOU.', 'TEN TURNS.', 'CALL IN THE STRIKE.'],
     brief: 'The enemy brings a full army to the pass. Survive ten turns with your King alive. Airstrike destroys any piece except a King.',
@@ -396,7 +399,7 @@ const LEVELS = [
   mk(26, {
     name: 'Glacier Run', sub: 'Evolve and the cold front',
     map: ['.......', '.......', '^..C..^', 'C.^.^.C', '^..C..^', '.......', '.......'],
-    pcs: ['r.bkb.r', 'pnpqpnp', '.......', '.......', '.......', 'PNPQPNP', 'R.BKB.R'],
+    pcs: ['r.bkb.r', 'pnqppnp', '.......', '.......', '.......', 'PNPPQNP', 'R.BKB.R'],
     king: true, dom: 0.6, income: true, promo: 'q', maxRounds: 50, enemyPowers: true, ewallet: 30, grant: 80,
     powers: ['reinforce', 'fortify', 'airstrike', 'mobilize'], bonus: { turns: 30, loss: 3 },
     hype: ['EVOLVE.', 'CHANGE YOUR PIECE TYPES.', 'THE ENEMY HAS COINS TOO.'],
@@ -420,7 +423,7 @@ const LEVELS = [
   mk(28, {
     name: 'Mountain King', sub: 'Boss: the last peak',
     map: ['.......', '.C...C.', '^.....^', '..^C^..', '^.....^', '.C...C.', '.......'],
-    pcs: ['r.bkb.r', 'pnpqpnp', '.......', '.......', '.......', 'PNPQPNP', 'R.BKB.R'],
+    pcs: ['r.bkb.r', 'pnqppnp', '.......', '.......', '.......', 'PNPPQNP', 'R.BKB.R'],
     king: true, dom: 0.6, income: true, promo: 'q', maxRounds: 60, enemyPowers: true, ewallet: 50, grant: 140,
     powers: ['reinforce', 'fortify', 'airstrike', 'mobilize'], waves: { every: 6, n: 1 }, ai: { d: 2, noise: 30 }, bonus: { turns: 40, loss: 4 },
     hype: ['THE MOUNTAIN KING.', 'EVERY TOOL YOU HAVE.', 'WIN THE PASS.'],
@@ -434,7 +437,7 @@ const LEVELS = [
     name: 'Artillery Drill', sub: 'Shoot from two squares away',
     map: ['......', '......', '......', '......', '......', '......'],
     pcs: ['..ka..', '.pppp.', '......', '......', '.PPPP.', '..KA..'],
-    king: true, maxRounds: 30, ownRows: 2, powers: ['reinforce', 'fortify', 'airstrike', 'mobilize'], grant: 30,
+    king: true, maxRounds: 30, ownRows: 2, powers: ['reinforce', 'fortify', 'airstrike', 'mobilize'], grant: 50,
     hype: ['ARTILLERY.', 'IT SHOOTS OVER ANYTHING.', 'IT NEVER MOVES TO FIRE.'],
     brief: 'The steppe belongs to the guns. Artillery fires on a piece exactly two squares away, in any direction, and stays where it is.',
     goal: 'Capture the enemy King.', goalShort: 'Capture the King.',
@@ -448,7 +451,7 @@ const LEVELS = [
     name: 'Gun Line', sub: 'Two guns each',
     map: ['.......', '.......', '.......', '...C...', '.......', '.......', '.......'],
     pcs: ['.ark.a.', '.pp.pp.', '.......', '.......', '.......', '.PP.PP.', '.ARK.A.'],
-    king: true, dom: 0.6, income: true, promo: 'r', maxRounds: 36, powers: ['reinforce', 'fortify', 'airstrike', 'mobilize'], grant: 40,
+    king: true, dom: 0.6, income: true, promo: 'r', maxRounds: 36, powers: ['reinforce', 'fortify', 'airstrike', 'mobilize'], grant: 50,
     hype: ['TWO GUNS EACH.', 'KEEP THEM APART.', 'PAWNS SCREEN THE LINE.'],
     brief: 'Each side has two guns behind a screen of pawns. A pawn in range of a gun is a pawn that is about to die.',
     goal: 'Capture the enemy King, or hold 60% of the land.', goalShort: 'Capture the King, or hold 60% of the land.',
@@ -488,7 +491,7 @@ const LEVELS = [
     hype: ['BLITZ.', 'TWO MOVES. ONE TURN.', 'STRIKE BEFORE THEY REACT.'],
     brief: 'Mountains wall the centre and the cities sit on the flanks. Blitz gives you two moves in one turn. Use it to reach a city before the enemy does.',
     goal: 'Capture the enemy King, or hold 60% of the land.', goalShort: 'Capture the King, or hold 60% of the land.',
-    news: [{ k: 'bolt', t: 'Blitz', d: 'Costs 35 coins. Your next move does not end your turn, so you move twice.' }, { k: 'mount', t: 'Central wall', d: 'Only the middle gap and the edges are open.' }],
+    news: [{ k: 'bolt', t: 'Blitz', d: 'Costs 60 coins. Your next move does not end your turn, so you move twice. Up to 2 in each game.' }, { k: 'mount', t: 'Central wall', d: 'Only the middle gap and the edges are open.' }],
     steps: [{ a: '#armory', title: 'Blitz', t: 'Buy Blitz in the Armory, then use it from the power bar. Make one move, then a second one.', w: 'next' }]
   }),
   mk(34, {
@@ -498,10 +501,10 @@ const LEVELS = [
     king: true, dom: 0.6, income: true, dbl: true, promo: 'q', maxRounds: 55, enemyPowers: true, ewallet: 40, grant: 140,
     powers: ['reinforce', 'fortify', 'airstrike', 'mobilize', 'blitz', 'annex'],
     hype: ['ANNEX.', 'TURN THEIR PIECE.', 'ONE KNIGHT SHORT.'],
-    brief: 'You start one Knight short. Annex flips an enemy piece standing on your land to your side. Let them in, then turn them.',
+    brief: 'You start one Knight short. Annex flips an enemy piece on your land, or beside it, to your side. Let them come close, then turn them.',
     goal: 'Capture the enemy King, or hold 60% of the land.', goalShort: 'Capture the King, or hold 60% of the land.',
-    news: [{ k: 'flag', t: 'Annex', d: 'Costs 50 coins. Flip an enemy piece standing on your land. Not a King or Queen.' }, { k: 'coin', t: 'Coins', d: 'You start with 140 coins.' }],
-    steps: [{ a: '#armory', title: 'Annex', t: 'Annex only works on a piece that stands on your own land. Lure one in, then flip it.', w: 'next' }]
+    news: [{ k: 'flag', t: 'Annex', d: 'Costs 60 coins. Flip an enemy piece on your land or beside it. Not a King or Queen.' }, { k: 'coin', t: 'Coins', d: 'You start with 140 coins.' }],
+    steps: [{ a: '#armory', title: 'Annex', t: 'Annex works on a piece that is on your land, or on a square beside it. Wait for one to come close, then flip it.', w: 'next' }]
   }),
   mk(35, {
     name: 'Continental War', sub: 'Boss: the whole steppe',
@@ -1329,5 +1332,31 @@ const LEVELS = [
     goal: 'Capture every enemy King, or hold 45% of the land.', goalShort: 'All three Kings, or 45% of the land.',
     news: [{ k: 'flag', t: 'The final', d: 'Every rule in the game is in play. Best of 3 games.' }],
     steps: [{ a: '#obj', title: 'The last battle', t: 'This is a best of 3. Use your Jets to strike the weak side, and your towers to keep them safe.', w: 'next' }]
+  })
+];
+
+/* Two-player boards. Each one is a mission map that is the same for both sides, with its own turn limit and the same coins for both players.
+   They are not missions: they earn no stars and never touch the campaign save. */
+const duel = (n, o) => Object.assign({}, LEVELS[n - 1], { pvp: true, bo: 1, steps: [], waves: null, enemyPowers: false }, o);
+const DUELS = [
+  duel(10, {
+    name: 'Quick clash', sub: '5 by 5, up to 16 turns', maxRounds: 16, grant: 50, powers: ['reinforce', 'fortify'],
+    goal: 'Capture the other King. If the turns run out, more land wins.',
+    news: [{ k: 'k', t: 'Win', d: 'Capture the other King.' }, { k: 'city', t: 'Cities', d: 'Each city pays 2 coins every turn.' }, { k: 'armory', t: 'Armory', d: 'Reinforce and Fortify are on sale. You both start with 50 coins.' }]
+  }),
+  duel(17, {
+    name: 'Two cities', sub: '6 by 6, up to 24 turns', maxRounds: 24, grant: 60, powers: ['reinforce', 'fortify'],
+    goal: 'Capture the other King. If the turns run out, more land wins.',
+    news: [{ k: 'k', t: 'Win', d: 'Capture the other King.' }, { k: 'city', t: 'Cities', d: 'Each city pays 2 coins every turn.' }, { k: 'armory', t: 'Armory', d: 'Reinforce and Fortify are on sale. You both start with 60 coins.' }]
+  }),
+  duel(23, {
+    name: 'Mountain pass', sub: '6 by 6, up to 24 turns', maxRounds: 24, grant: 60, powers: ['reinforce', 'fortify', 'airstrike'],
+    goal: 'Capture the other King. If the turns run out, more land wins.',
+    news: [{ k: 'k', t: 'Win', d: 'Capture the other King.' }, { k: 'mount', t: 'Mountains', d: 'Only Knights can jump them. Nobody can claim them.' }, { k: 'armory', t: 'Armory', d: 'Airstrike is on sale too. You both start with 60 coins.' }]
+  }),
+  duel(33, {
+    name: 'Full war', sub: '8 by 8, up to 40 turns', maxRounds: 40, grant: 80, powers: ['reinforce', 'fortify', 'airstrike', 'mobilize', 'blitz'],
+    goal: 'Capture the other King, or hold 60% of the land.',
+    news: [{ k: 'k', t: 'Win', d: 'Capture the other King, or hold 60% of the land.' }, { k: 'mount', t: 'Central wall', d: 'Only the middle gap and the edges are open.' }, { k: 'flag', t: 'Regions', d: 'Own 80% of a region for bonus coins every turn.' }, { k: 'armory', t: 'Armory', d: 'Every power except Annex is on sale. You both start with 80 coins.' }]
   })
 ];

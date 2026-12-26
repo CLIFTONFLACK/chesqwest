@@ -10,7 +10,7 @@ const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const KEY = 'chessrisk.superpower.v2', KEY_V1 = 'chessrisk.superpower.v1';
 const BOARD_VIEW_KEY = 'chesqwest.boardView';
 const BOARD_CAM_KEY = 'chesqwest.boardCam';
-let P = { name: '', nation: { code: 'US' }, avatar: { t: 'preset', i: 0 }, points: 0, inv: {}, stars: [], series: {}, muted: false };
+let P = { name: '', nation: { code: 'US' }, avatar: { t: 'preset', i: 0 }, points: 0, stars: [], series: {}, muted: false }; /* points = the score: coins earned in every game won. It buys nothing. */
 function load() {
   try {
     let raw = localStorage.getItem(KEY), old = false;
@@ -26,11 +26,10 @@ function load() {
       if (!Array.isArray(P.stars)) P.stars = [];
       if (!P.series || typeof P.series !== 'object') P.series = {};
       if (old) migrateV1();
-      if (P.inv?.mobilize > 0) {
-        P.points += P.inv.mobilize * POWERS.mobilize.cost;
-        P.inv.mobilize = 0;
-        save();
-      }
+      /* Older saves kept bought powers between missions. Now each game starts with its own coins, so the stock becomes score. */
+      const stock = POWER_ORDER.filter(k => P.inv?.[k] > 0);
+      if (stock.length) stock.forEach(k => { P.points += P.inv[k] * POWERS[k].cost; });
+      if (P.inv) { delete P.inv; save(); }
     }
   } catch (e) { /* storage may be blocked */ }
 }
@@ -376,6 +375,7 @@ function openModal(html, kind) {
   }
   $('#modal-body').scrollTop = 0;
 }
+let homeOpener = '#btn-settings'; /* the title button that gets the focus back when its sheet closes */
 function closeModal() {
   stopModalMotion();
   $('#modal').classList.add('hidden'); $('#modal-body').innerHTML = ''; modalKind = '';
@@ -383,7 +383,7 @@ function closeModal() {
   const home = $('#scr-title');
   if (!home.classList.contains('hidden') && home.inert) {
     home.inert = false;
-    $('#btn-settings').focus();
+    $(homeOpener).focus();
   }
 }
 function toast(msg, cls) {
@@ -559,7 +559,7 @@ function renderMap() {
   setTimeout(() => { const t = box.querySelector('.node.next') || box.querySelector('.node.done'); if (t && P.justUnlocked == null) t.scrollIntoView({ block: 'center' }); }, 80);
   if (P.justUnlocked != null) { const ju = P.justUnlocked; P.justUnlocked = null; setTimeout(() => { const c = box.querySelector('[data-i="' + ju + '"]'); if (c) { c.scrollIntoView({ block: 'center', behavior: 'smooth' }); sfx('coin'); } }, 500); }
   const done = cleared >= LEVELS.length;
-  $('#map-foot').innerHTML = done ? (LEVELS.length >= TOTAL_LEVELS ? '<b>You have cleared all ' + TOTAL_LEVELS + ' missions.</b> Replay any mission to chase three stars.' : '<b>You have cleared every mission built so far (' + LEVELS.length + ' of ' + TOTAL_LEVELS + ').</b> More confrontations are coming. Replay any mission to chase three stars.') : 'Clear a mission to unlock the next. Boss missions are best of 3. Coins and powers carry over.';
+  $('#map-foot').innerHTML = done ? (LEVELS.length >= TOTAL_LEVELS ? '<b>You have cleared all ' + TOTAL_LEVELS + ' missions.</b> Replay any mission to chase three stars.' : '<b>You have cleared every mission built so far (' + LEVELS.length + ' of ' + TOTAL_LEVELS + ').</b> More confrontations are coming. Replay any mission to chase three stars.') : 'Clear a mission to unlock the next. Boss missions are best of 3. Each mission gives you its own coins.';
 }
 
 let BR = { i: 0, p: 0 };
@@ -583,15 +583,35 @@ function renderBrief() {
   }
   const nxt = p < tot - 1 ? '<button class="btn primary" data-act="brief-next">Next</button>' : '<button class="btn primary" data-act="deploy" data-i="' + BR.i + '">Deploy</button>';
   const bk = p === 0 ? '<button class="btn ghost" data-act="close">Back</button>' : '<button class="btn ghost" data-act="brief-back">Back</button>';
-  openModal('<div class="brief"><div class="bhero" data-theme="' + L.theme + '"><div class="bh-top"><span class="bh-num">Mission ' + (L.n < 10 ? '0' : '') + L.n + '<small> / ' + TOTAL_LEVELS + '</small></span></div>' + '<div class="bh-bot"><h2 class="bname">' + L.name + '</h2><div class="bsub">' + L.sub + '</div>' + dots + '</div></div>' + body +
+  openModal('<div class="brief"><div class="bhero" data-theme="' + L.theme + '"><div class="bh-top"><span class="bh-num">Mission ' + (L.n < 10 ? '0' : '') + L.n + '<small> / ' + TOTAL_LEVELS + '</small></span></div>' + '<div class="bh-bot">' + vsLine(L) + '<h2 class="bname">' + L.name + '</h2><div class="bsub">' + L.sub + '</div>' + dots + '</div></div>' + body +
     '<div class="row">' + bk + nxt + '</div></div>', 'brief');
   if (p === 2) startModalCounts(120, 80);
 }
 
 function openNationSetup(then) {
   openNationSetup.then = then;
+  countryCtx = null;
   if (!P.name) return openNameStep();
   openCountryStep();
+}
+/* The picker as used in a battle: from the pause menu or before a restart. `then` runs after the main button.
+   opts.cancel adds a Back button, opts.keep keeps the Pause sheet open, opts.leave marks the battle as ending. */
+let countryCtx = null;
+function openCountryPicker(label, then, opts = {}) {
+  openNationSetup.then = then;
+  countryCtx = { label, ...opts };
+  openCountryStep();
+}
+/* The enemy country for a mission. It is fixed per mission and never the same as yours. */
+function foeCountry(L) {
+  const pool = COUNTRIES.filter(c => c.code !== P.nation.code);
+  return pool[(L.n * 7 + 3) % pool.length];
+}
+function vsLine(L) {
+  const me = country(), foe = foeCountry(L);
+  return '<div class="bvs" aria-label="' + escapeHTML(me.name) + ' versus ' + escapeHTML(foe.name) + '">' +
+    '<span>' + flagSVG(me.code) + '<b>' + escapeHTML(me.name) + '</b></span><em>vs</em>' +
+    '<span>' + flagSVG(foe.code) + '<b>' + escapeHTML(foe.name) + '</b></span></div>';
 }
 function openNameStep() {
   openModal('<div class="setup"><div class="eyebrow">Command briefing</div><h2>Who is taking command?</h2><p class="story">Enter your username.</p>' +
@@ -608,6 +628,13 @@ function openCountryStep() {
     (custom ? flagSVG('CUSTOM') + '<span>' + escapeHTML(P.nation.name) + '</span><small>Edit</small>' : ic('plus') + '<span>Create your own country</span>') + '</button>';
   const avs = AVATARS.map((_, k) => '<button class="avb' + (P.avatar.t === 'preset' && P.avatar.i === k ? ' on' : '') + '" data-a="' + k + '" aria-label="Avatar ' + (k + 1) + '">' + avatarSVG(k) + '</button>').join('');
   const nm = P.name.replace(/[<>&"]/g, '');
+  if (countryCtx) {
+    openModal('<div class="setup"><div class="eyebrow">Command briefing</div><h2>Choose your country</h2><p class="story">Pick the nation that fights this mission.</p>' +
+      '<label>Your country</label><div class="countries">' + flags + '</div>' +
+      '<div class="row">' + (countryCtx.cancel ? '<button type="button" class="btn ghost" data-act="country-cancel">Back</button>' : '') +
+      '<button class="btn primary" data-act="nation-ok">' + countryCtx.label + '</button></div></div>', 'setup');
+    return;
+  }
   openModal('<div class="setup"><div class="eyebrow">Command briefing</div><h2>Welcome ' + nm + ', our newest Military Architect.</h2><p class="story">Choose your Nation and build a Superpower.</p>' +
     '<label>Your country</label><div class="countries">' + flags + '</div>' +
     '<label>Your avatar</label><div class="avgrid">' + avs + '<label class="avb up' + (P.avatar.t === 'img' ? ' on' : '') + '" for="av-file"><span id="av-up-prev">' + (P.avatar.t === 'img' ? '<img alt="" src="' + P.avatar.d + '">' : ic('plus')) + '</span><em>Upload</em></label></div>' +
@@ -703,24 +730,85 @@ function openDev() {
 }
 
 /* ---------- battle setup ---------- */
+/* Extras from the test tool for the next mission. Not saved. */
+let DEV = { coins: 0, inv: {} };
 function startBattle(i, opt) {
   closeModal();
   if (capEl) { capEl.remove(); capEl = null; }
-  const L = LEVELS[i];
-  if (P.points < L.grant) { P.points = L.grant; save(); }
+  const pvp = !!(opt && opt.pvp), L = pvp ? DUELS[i] : LEVELS[i];
   const st = makeState(L);
-  if (P.sidestep) st.sidestep[1] = 1;
+  if (!pvp && P.sidestep) st.sidestep[1] = 1;
   S = {
-    li: i, L, st, turn: 1, round: 1, busy: false, over: false, sel: -1, moves: [], mode: null, tgts: [],
-    wallet: P.points, inv: Object.assign({}, P.inv), ewallet: L.ewallet || 0, hold: 0,
-    lost: 0, earned: 0, powerUsed: false, extra: false, undo: [], last: null, hint: null,
-    danger: L.tier <= 3, nodes: new Map(), regHL: -1, cs: 48, spawn: new Set(),
-    tut: { on: !!(opt && opt.dev) || (!(P.stars[i] > 0) && !((P.series[i] || {}).w || (P.series[i] || {}).l)), i: 0, vis: false }
+    li: pvp ? -1 : i, L, st, pvp, first: DUEL.first, turn: pvp ? DUEL.first : 1, round: 1, armUnlocked: pvp, armToast: pvp, busy: false, over: false, sel: -1, moves: [], mode: null, tgts: [],
+    wallet: L.grant + (pvp ? 0 : DEV.coins), inv: pvp ? {} : Object.assign({}, DEV.inv), ewallet: L.ewallet || 0, hold: 0,
+    lost: 0, earned: 0, powerUsed: false, extra: false, undo: [], trail: [], last: null, hint: null,
+    danger: pvp || L.tier <= 3, nodes: new Map(), regHL: -1, cs: 48, spawn: new Set(),
+    tut: { on: !pvp && (!!(opt && opt.dev) || !(P.stars[i] > 0) && !((P.series[i] || {}).w || (P.series[i] || {}).l)), i: 0, vis: false }
   };
+  if (pvp) S.bank = { 1: purse(), 2: purse() }; else DEV = { coins: 0, inv: {} };
   buildBoard();
   show('scr-game');
   MUSIC.ensureBattle();
   requestAnimationFrame(() => { sizeBoard(); render(); setTimeout(tutShow, 300); });
+  if (pvp) toast('Player ' + S.turn + ' starts. Pass the phone after each move.', 'gold');
+}
+
+/* ---------- two players on one phone ---------- */
+/* Which board, who starts, and the score since the players left the title screen. Not saved. */
+let DUEL = { i: 0, first: 1, score: { 1: 0, 2: 0 } };
+/* In a mission you are always side 1. With two players, "me" is whoever has the turn. */
+const me = () => S.pvp ? S.turn : 1;
+const myTurn = () => S.pvp || S.turn === 1;
+const foeOf = s => S.pvp ? s === 3 - S.turn : isFoe(S.st, s);
+/* What each player owns alone: coins and bought powers. S holds the purse of the player whose turn it is, S.bank keeps both. */
+const purse = () => ({ wallet: S.wallet, inv: Object.assign({}, S.inv) });
+
+function openDuels() {
+  homeOpener = '#btn-duel';
+  $('#scr-title').inert = true;
+  openModal('<div class="duels"><div class="mission-head"><h2>Two players</h2>' +
+    '<button class="iconbtn" type="button" data-act="close" aria-label="Close two players">&times;</button></div>' +
+    '<p class="fine">Play on one phone and take turns. Choose a board to start.</p><div class="duel-list">' +
+    DUELS.map((L, i) => '<button type="button" class="duel" data-act="duel" data-i="' + i + '">' + miniBoard(L) +
+      '<span><b>' + L.name + '</b><small>' + L.sub + '</small></span></button>').join('') + '</div></div>', 'menu');
+}
+function startDuel(i, first) {
+  if (S) S.leaving = true;
+  Object.assign(DUEL, { i, first });
+  curtain('Two players', DUELS[i].name, () => { closeModal(); S = null; startBattle(i, { pvp: true }); }, { music: 'build' });
+}
+
+/* Hands the turn to the other player. The round closes when both have moved. */
+function passTurn() {
+  const next = 3 - S.turn, st = S.st;
+  if (next === S.first) {
+    const run = { round: S.round, hold: 0 }, res = closeDuel(st, S.L, run);
+    if (res.w) return endBattle(res.w, res.why); /* S.round stays on the last turn that was played */
+    S.round = run.round;
+  }
+  S.bank[S.turn] = purse();
+  S.turn = next;
+  Object.assign(S, { wallet: S.bank[next].wallet, inv: Object.assign({}, S.bank[next].inv) }); /* a copy, so Undo gets the saved purse back untouched */
+  for (let i = 0; i < st.N; i++) if (st.B[i] && sideOf(st.B[i]) === next) st.SH[i] = 0; /* a shield lasts for one enemy turn */
+  beginPlayerTurn();
+}
+
+function endDuel(w, why, reduced) {
+  const L = S.L, land = [1, 2].map(s => ownedCount(S.st, s)), draw = w === 3;
+  if (!draw) DUEL.score[w]++;
+  sfx(draw ? 'ui' : 'win');
+  const sub = why === 'limit' ? (draw ? 'The turns ran out and you hold the same amount of land.' : 'The turns ran out. Player ' + w + ' holds more land, ' + Math.max(...land) + ' squares to ' + Math.min(...land) + '.')
+    : S.fallenKing ? 'Player ' + (3 - w) + ' lost their King on turn ' + S.round + '.' : 'Player ' + w + ' holds ' + Math.round(L.dom * 100) + '% of the land.';
+  const battle = S, delay = window.CR?.resultDelay ?? (draw || reduced ? 650 : 3000);
+  const showResult = () => {
+    if (S !== battle) return;
+    openModal('<div class="result won' + (w === 2 ? ' red-wins' : '') + '"><div class="eyebrow">Two players &middot; ' + L.name + '</div><h2>' + (draw ? 'It is a draw' : 'Player ' + w + ' wins') + '</h2><p class="story">' + sub + '</p>' +
+      '<div class="seriesbar"><span>Player 1</span><b>' + DUEL.score[1] + ' to ' + DUEL.score[2] + '</b><span>Player 2</span></div>' +
+      '<p class="fine">Player ' + (3 - S.first) + ' starts the next game.</p>' +
+      '<div class="row"><button class="btn ghost" data-act="to-home">Home</button><button class="btn primary" data-act="rematch">Rematch</button></div></div>', 'result');
+    if (!draw) resultSparks(false);
+  };
+  if (delay > 0) setTimeout(showResult, delay); else showResult();
 }
 
 function buildBoard() {
@@ -746,7 +834,7 @@ function buildBoard() {
     $('#sq-layer').appendChild(e); S.sq.push(e);
   }
   const g = (((P.series[S.li] || {}).w || 0) + ((P.series[S.li] || {}).l || 0) + 1);
-  $('#lv-num').textContent = 'Mission ' + L.n + (L.bo === 3 ? ' · Game ' + g + ' of 3' : '');
+  $('#lv-num').textContent = S.pvp ? 'Two players' : 'Mission ' + L.n + (L.bo === 3 ? ' · Game ' + g + ' of 3' : '');
   $('#lv-name').textContent = L.name;
   $('#regions').classList.toggle('hidden', !L.regions);
   $('#meter-goal').hidden = !L.dom;
@@ -913,6 +1001,7 @@ function buildDock() {
   const L = S.L, d = $('#powers');
   d.innerHTML = '';
   const hasArm = armoryLevel();
+  $('#hint').classList.toggle('hidden', S.pvp);
   $('#armory').classList.toggle('hidden', !hasArm); d.classList.toggle('hidden', !hasArm);
   $('#armory').classList.toggle('locked', !armOpen());
   $('#armory').innerHTML = ic('armory') + '<span>Armory</span><i class="badge hidden" id="armory-badge"></i>';
@@ -928,8 +1017,8 @@ function buildDock() {
 /* ---------- render ---------- */
 function dangerSet() {
   const set = new Set();
-  if (!S.danger || S.turn !== 1 || S.over) return set;
-  [2, 4, 5].filter(s => isFoe(S.st, s)).forEach(s => genAll(S.st, s).forEach(m => { if (m.k > 0 && !(S.L.fog && !visible(m.f))) set.add(m.t); }));
+  if (!S.danger || !myTurn() || S.over) return set;
+  [1, 2, 4, 5].filter(foeOf).forEach(s => genAll(S.st, s).forEach(m => { if (m.k > 0 && !(S.L.fog && !visible(m.f))) set.add(m.t); }));
   return set;
 }
 
@@ -973,7 +1062,7 @@ function render() {
   labelSquares();
   // pieces
   const dng = dangerSet(), seen = new Set();
-  if (dng.size && !P.seenThreat && !(S.tut && S.tut.on)) { P.seenThreat = true; save(); toast('An amber ! marks a piece the enemy can capture next turn. Tap Threats to turn this off.', 'gold'); }
+  if (dng.size && !S.pvp && !P.seenThreat && !(S.tut && S.tut.on)) { P.seenThreat = true; save(); toast('An amber ! marks a piece the enemy can capture next turn. Tap Threats to turn this off.', 'gold'); }
   for (let i = 0; i < st.N; i++) {
     const v = st.B[i];
     if (!v) continue;
@@ -997,7 +1086,7 @@ function render() {
     n.classList.add('s' + s);
     if (!S.over && isFoe(st, s) && L.fog && !visible(i)) n.classList.add('fog');
     if (st.SH[i]) n.classList.add('shield');
-    if (s === 1 && dng.has(i)) n.classList.add('danger');
+    if (s === me() && dng.has(i)) n.classList.add('danger');
     if (S.last && S.last[1] === i) n.classList.add('mover');
     if (S.sel === i) n.classList.add('sel');
     n.style.setProperty('--x', i % W); n.style.setProperty('--y', (i / W) | 0);
@@ -1013,10 +1102,11 @@ function render() {
 
 /* Names of the armies, for labels and the status line. Side 4 is teal when it is your ally and violet when it is not. */
 function armyWord(s) {
+  if (S.pvp && s !== 3) return 'Player ' + s;
   const t = S.st.team;
   return s === 1 ? 'your' : s === 3 ? 'neutral militia' : t[s] === t[1] ? 'allied' : s === 2 ? 'enemy' : s === 4 ? 'violet' : 'orange';
 }
-function armyName(s) { return s === 2 ? 'Enemy' : s === 4 ? (S.st.team[4] === S.st.team[1] ? 'Teal' : 'Violet') : s === 5 ? 'Orange' : 'You'; }
+function armyName(s) { return S.pvp ? 'Player ' + s : s === 2 ? 'Enemy' : s === 4 ? (S.st.team[4] === S.st.team[1] ? 'Teal' : 'Violet') : s === 5 ? 'Orange' : 'You'; }
 /* The armies in this level, in the order the land bar lists them. */
 function armyOrder() {
   const { L, st } = S, out = [1];
@@ -1031,14 +1121,14 @@ function labelSquares() {
   for (let i = 0; i < st.N; i++) {
     const v = st.B[i], terr = st.TR[i] === 1 ? (S.L.map[(i / W) | 0][i % W] === '#' ? 'wall' : 'mountain') : st.TR[i] === 2 ? 'sea' : st.CT[i] ? 'city' : st.PT[i] ? 'port' : st.TW[i] ? 'radar tower' : st.CL[i] ? 'cloud' : st.IC[i] ? 'ice, cracks in ' + (st.IC[i] - S.round) + ' turns' : 'land', o = st.OW[i];
     const piece = v && !(S.L.fog && !shown(i)) ? armyWord(sideOf(v)) + ' ' + NAMES[typeOf(v)] : 'empty';
-    S.sq[i].setAttribute('aria-label', 'Row ' + (((i / W) | 0) + 1) + ', column ' + ((i % W) + 1) + ': ' + piece + ', ' + terr + (o === 1 ? ', yours' : o ? ', ' + armyWord(o) + ' territory' : ''));
+    S.sq[i].setAttribute('aria-label', 'Row ' + (((i / W) | 0) + 1) + ', column ' + ((i % W) + 1) + ': ' + piece + ', ' + terr + (o === 1 && !S.pvp ? ', yours' : o ? ', ' + armyWord(o) + ' territory' : ''));
   }
 }
 function boardKey(e) {
   if (!S || S.over || modalKind === 'evolve') return;
   const sq = e.target.closest('.sq'); if (!sq) return;
   const i = +sq.dataset.i, W = S.st.W, N = S.st.N;
-  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (!S.over && !S.busy && S.turn === 1) tapCell(i); return; }
+  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (!S.over && !S.busy && myTurn()) tapCell(i); return; }
   const d = { ArrowLeft: (i % W) ? -1 : 0, ArrowRight: (i % W) < W - 1 ? 1 : 0, ArrowUp: -W, ArrowDown: W }[e.key];
   if (d === undefined) return;
   e.preventDefault();
@@ -1076,6 +1166,7 @@ function setStatus(txt, cls) {
 }
 
 function turnLimitText(L) {
+  if (L.pvp) return 'After ' + L.maxRounds + ' turns, the player with more land wins. Equal land is a draw.';
   if (L.survive) return 'Hold out for ' + L.survive + ' turns to win.';
   if (L.hold || L.escort) return 'Complete your goal within ' + L.maxRounds + ' turns or lose.';
   return 'After ' + L.maxRounds + ' turns, you win if your team holds more land than every rival team.';
@@ -1095,6 +1186,8 @@ function renderLand() {
   $('#meter-txt').innerHTML = label(armies[0]) + label(armies.find(army => army.side === 2));
   $('#meter-toggle').setAttribute('aria-label', 'Land control. ' + armies.map(army => army.name + ' ' + Math.round(army.share) + '%').join(', '));
   $('#mission-shares').innerHTML = armies.map(label).join('') + '<span>Unclaimed ' + Math.round(neutral) + '%</span>';
+  $('#mission-heading').textContent = S.pvp ? 'Goal' : 'Mission';
+  $('#tip-goal').textContent = 'Control this share of the land to win the ' + (S.pvp ? 'game.' : 'mission.');
   $('#mission-goal').textContent = L.goal;
   $('#mission-limit').textContent = turnLimitText(L);
   $('#mission-hold').hidden = !L.hold;
@@ -1112,10 +1205,10 @@ function hud() {
   $('#turnctr').textContent = 'Turn ' + Math.min(S.round, limit) + '/' + limit;
   $('#tip-turn').textContent = turnLimitText(L);
   if (S.over) setStatus('');
-  else if (S.turn === 2) setStatus(armyName(S.who || 2) + ' is planning', S.who && !isFoe(S.st, S.who) ? 'me' : 'foe');
+  else if (!myTurn()) setStatus(armyName(S.who || 2) + ' is planning', S.who && !isFoe(S.st, S.who) ? 'me' : 'foe');
   else if (S.mode) setStatus('Choose a target for ' + POWERS[S.mode.power].name, 'power');
   else if (S.extra) setStatus('Blitz: move again', 'power');
-  else setStatus('Your move', 'me');
+  else setStatus(S.pvp ? 'Player ' + S.turn + ', your move' : 'Your move', S.turn === 2 ? 'foe' : 'me');
   renderLand();
   if (L.regions) {
     const rs = regionStats(st, L), thr = L.regThr || 0.8;
@@ -1125,7 +1218,7 @@ function hud() {
     }).join('');
   }
   // dock
-  const busy = S.busy || S.turn !== 1 || S.over;
+  const busy = S.busy || !myTurn() || S.over;
   $('#hud-view').disabled = S.over;
   $('#undo').disabled = busy || !S.undo.length || (S.tut && S.tut.vis);
   $('#hint').disabled = busy;
@@ -1141,7 +1234,7 @@ function hud() {
       b.classList.toggle('empty', !evolve && n === 0); b.classList.toggle('armed', !!S.mode && S.mode.power === k);
       b.disabled = busy;
     }
-    if (powerOn(k, L) && (evolve ? powerTargets(k).length : S.wallet >= p.cost && (S.inv[k] || 0) < 3)) afford = true;
+    if (powerOn(k, L) && (evolve ? canEvolve() : canBuy(k))) afford = true;
   });
   const bd = $('#armory-badge'); if (bd) bd.classList.toggle('hidden', !afford || !armoryLevel());
 }
@@ -1185,7 +1278,7 @@ function onBoardTap(e) {
     e.preventDefault();
     return;
   }
-  if (!S || S.over || S.busy || S.turn !== 1) return;
+  if (!S || S.over || S.busy || !myTurn()) return;
   /* In the tilted 3D view the browser can report the board itself over a piece's centre.
      The full hit list still has the square, so fall back to it. */
   let sq = e.target.closest('.sq');
@@ -1193,7 +1286,7 @@ function onBoardTap(e) {
   if (sq) tapCell(+sq.dataset.i);
 }
 function tapCell(i) {
-  if (!S || S.over || S.busy || S.turn !== 1 || modalKind === 'evolve') return;
+  if (!S || S.over || S.busy || !myTurn() || modalKind === 'evolve') return;
   const st = S.st, v = st.B[i];
   S.hint = null;
   if (S.mode) {
@@ -1208,7 +1301,7 @@ function tapCell(i) {
     const m = S.moves.find(x => x.t === i);
     if (m) { if (!allowed('mv', i)) { nudge(); return; } playerMove(m); return; }
   }
-  if (v && sideOf(v) === 1) {
+  if (v && sideOf(v) === me()) {
     if (!allowed('sel', i)) { nudge(); return; }
     S.sel = i; S.moves = gen(st, i, []); sfx('ui');
     if (!S.moves.length) toast('That piece has no moves right now.');
@@ -1219,28 +1312,36 @@ function tapCell(i) {
 
 function snapshot() {
   const st = S.st;
-  return { B: st.B.slice(), ID: st.ID.slice(), OW: st.OW.slice(), SH: st.SH.slice(), TR: st.TR.slice(), IC: st.IC.slice(), nextId: st.nextId, ss: st.sidestep[1], wallet: S.wallet, earned: S.earned, inv: Object.assign({}, S.inv), lost: S.lost, powerUsed: S.powerUsed, extra: S.extra, last: S.last, round: S.round, hold: S.hold };
+  return { B: st.B.slice(), ID: st.ID.slice(), OW: st.OW.slice(), SH: st.SH.slice(), TR: st.TR.slice(), IC: st.IC.slice(), nextId: st.nextId, ss: st.sidestep.slice(), turn: S.turn, bank: S.bank && { 1: S.bank[1], 2: S.bank[2] }, trail: S.trail.length, wallet: S.wallet, earned: S.earned, inv: Object.assign({}, S.inv), lost: S.lost, powerUsed: S.powerUsed, extra: S.extra, last: S.last, round: S.round, hold: S.hold, fallenKing: S.fallenKing };
+}
+/* Two players: undo reaches back to the last move only, so nobody can take back a turn the other player has answered. */
+function dropRivalUndo() { if (S.pvp) S.undo = S.undo.filter(u => u.turn === S.turn); }
+function remember() {
+  dropRivalUndo();
+  S.undo.push(snapshot());
+  if (S.undo.length > 12) S.undo.shift();
 }
 function undo() {
-  if (!S || S.busy || S.turn !== 1 || S.over || !S.undo.length || (S.tut && S.tut.vis)) return;
+  if (!S || S.busy || !myTurn() || S.over || !S.undo.length || (S.tut && S.tut.vis)) return;
   const u = S.undo.pop(), st = S.st;
-  st.B = u.B; st.ID = u.ID; st.OW = u.OW; st.SH = u.SH; st.TR = u.TR; st.IC = u.IC; st.nextId = u.nextId; st.sidestep[1] = u.ss;
-  S.wallet = u.wallet; S.earned = u.earned; S.inv = u.inv; S.lost = u.lost; S.powerUsed = u.powerUsed; S.extra = u.extra; S.last = u.last; S.round = u.round; S.hold = u.hold;
+  st.B = u.B; st.ID = u.ID; st.OW = u.OW; st.SH = u.SH; st.TR = u.TR; st.IC = u.IC; st.nextId = u.nextId; st.sidestep = u.ss; S.turn = u.turn; S.bank = u.bank; S.trail.length = u.trail;
+  S.wallet = u.wallet; S.earned = u.earned; S.inv = u.inv; S.lost = u.lost; S.powerUsed = u.powerUsed; S.extra = u.extra; S.last = u.last; S.round = u.round; S.hold = u.hold; S.fallenKing = u.fallenKing;
   S.sel = -1; S.moves = []; S.mode = null; S.tgts = []; S.hint = null;
   sfx('ui'); render();
 }
 
 function playerMove(m) {
   const st = S.st, L = S.L;
-  S.undo.push(snapshot()); if (S.undo.length > 12) S.undo.shift();
+  remember();
   S.busy = true; S.sel = -1; S.moves = []; S.hint = null;
-  const prevOwn = st.OW[m.t];
+  const prevOwn = st.OW[m.t], mine = me();
   const res = apply(st, m);
+  S.trail.push(seenKey(st));
   rememberFallenKing(res.cap, m.t);
   if (m.k === 2) { beam(m.f, m.t); sfx('shot'); }
   else sfx(res.cap ? 'cap' : 'move');
   if (res.cap) { award(PTS[typeOf(res.cap)], m.t, NAMES[typeOf(res.cap)]); if (res.cap % 10 !== 6) boom(m.t); }
-  if (!res.shoot && st.TR[m.t] === 0 && prevOwn !== 1 && st.OW[m.t] === 1) {
+  if (!res.shoot && st.TR[m.t] === 0 && prevOwn !== mine && st.OW[m.t] === mine) {
     setTimeout(battleStep(() => award(prevOwn ? 3 : 2, m.t, 'claim')), res.cap ? 350 : 0);
   }
   if (res.promoted) toast('Promotion! Your pawn becomes a ' + NAMES[st.promo] + '.');
@@ -1254,6 +1355,7 @@ function afterPlayerAction() {
   const w = winner(S.st, S.L);
   if (w) return endBattle(w);
   if (S.extra) { S.extra = false; S.busy = false; render(); return; }
+  if (S.pvp) return passTurn();
   enemyTurn();
 }
 
@@ -1309,17 +1411,18 @@ function endEnemy() {
   beginPlayerTurn();
 }
 function beginPlayerTurn() {
-  S.turn = 1; S.busy = false; S.powerUsed = false;
+  if (!S.pvp) S.turn = 1;
+  S.busy = false; S.powerUsed = false;
   const L = S.L;
   if (L.income && S.round > 1) {
-    const inc = incomeFor(S.st, L, 1);
+    const inc = incomeFor(S.st, L, me());
     if (inc.total > 0) {
       S.wallet += inc.total; S.earned += inc.total; sfx('coinfan');
       toast('Income +' + inc.total + ' (' + [inc.cities ? 'cities ' + inc.cities : '', inc.ports ? 'ports ' + inc.ports : '', inc.reg ? 'regions ' + inc.reg : '', inc.base ? 'land ' + inc.base : ''].filter(Boolean).join(', ') + ')', 'gold');
     }
   }
-  const mine = genAll(S.st, 1);
-  if (!mine.length) { S.busy = true; render(); return caption('You cannot move', 'You have no legal moves, so your turn passes.', capOpts({ then: battleStep(enemyTurn) })); }
+  const mine = genAll(S.st, me());
+  if (!mine.length) { S.busy = true; render(); return caption('You cannot move', 'You have no legal moves, so your turn passes.', capOpts({ then: battleStep(S.pvp ? passTurn : enemyTurn) })); }
   render(); tutShow();
 }
 
@@ -1350,38 +1453,51 @@ function aiPowers() {
 
 /* ---------- powers ---------- */
 function powerTargets(k) {
-  const st = S.st, out = [];
+  const st = S.st, out = [], mine = me(), far = mine === 1 ? 0 : st.H - 1; /* far = the row where your pawns promote */
   for (let i = 0; i < st.N; i++) {
     const v = st.B[i], s = v ? sideOf(v) : 0, t = v ? typeOf(v) : 0;
-    if (k === 'reinforce') { if (!v && st.TR[i] === 0 && st.OW[i] === 1 && ((i / st.W) | 0) !== 0 && !(st.IC[i] && st.IC[i] <= S.round + 1)) out.push(i); }
-    else if (k === 'fortify') { if (s === 1 && !st.SH[i]) out.push(i); }
-    else if (k === 'airstrike') { if (v && isFoe(st, s) && t !== 6 && !st.SH[i] && shown(i)) out.push(i); }
-    else if (k === 'mobilize') { if (s === 1 && t !== 6 && st.TR[i] === 0) out.push(i); }
-    else if (k === 'annex') { if (v && isFoe(st, s) && t !== 6 && t !== 5 && !st.SH[i] && st.OW[i] === 1 && shown(i)) out.push(i); }
+    if (k === 'reinforce') { if (!v && st.TR[i] === 0 && st.OW[i] === mine && ((i / st.W) | 0) !== far && !(st.IC[i] && st.IC[i] <= S.round + 1)) out.push(i); }
+    else if (k === 'fortify') { if (s === mine && !st.SH[i]) out.push(i); }
+    else if (k === 'airstrike') { if (v && foeOf(s) && t !== 6 && !st.SH[i] && shown(i)) out.push(i); }
+    else if (k === 'mobilize') { if (s === mine && t !== 6 && st.TR[i] === 0) out.push(i); }
+    else if (k === 'annex') { if (v && foeOf(s) && t !== 6 && t !== 5 && !st.SH[i] && inAnnexReach(st, i, mine) && shown(i)) out.push(i); }
   }
   return out;
 }
 function armPower(k) {
-  if (!S || S.busy || S.turn !== 1 || S.over) return;
+  if (!S || S.busy || !myTurn() || S.over) return;
   if (!powerOn(k, S.L)) return;
   if (k !== 'mobilize' && !(S.inv[k] > 0)) return openShop();
   if (S.powerUsed) return toast('One Power per turn.');
   if (S.mode && S.mode.power === k) { S.mode = null; S.tgts = []; return render(); }
   S.sel = -1; S.moves = []; S.hint = null;
   if (k === 'blitz') {
-    S.undo.push(snapshot()); S.inv.blitz--; S.extra = true; S.powerUsed = true; sfx('power');
+    remember(); S.inv.blitz--; S.inv.blitzUsed = (S.inv.blitzUsed || 0) + 1; S.extra = true; S.powerUsed = true; sfx('power');
     toast('Blitz ready. Your next move will not end your turn.', 'gold'); render(); return tutEvent('use:blitz');
   }
   const t = powerTargets(k);
   if (!t.length) return toast('No valid target for ' + POWERS[k].name + '.');
   S.mode = { power: k }; S.tgts = t; render();
 }
+/* A Pawn on its promotion row has nowhere to go and cannot promote, so it may not become one there. */
+function evolveBlocked(i, to) {
+  if (to !== 1) return false;
+  const st = S.st, last = (st.PD ? st.PD[i] === -1 : me() === 1) ? 0 : st.H - 1;
+  return ((i / st.W) | 0) === last;
+}
+/* True when at least one of your pieces can evolve into something you can pay for. */
+function canEvolve() {
+  return powerTargets('mobilize').some(i => EVOLVE_TYPES.some(to => {
+    const cost = evolvePrice(typeOf(S.st.B[i]), to);
+    return cost !== null && cost <= S.wallet && !evolveBlocked(i, to);
+  }));
+}
 function openEvolve(i) {
   const from = typeOf(S.st.B[i]);
   const options = EVOLVE_TYPES.filter(to => to !== from).map(to => {
-    const cost = evolvePrice(from, to);
+    const cost = evolvePrice(from, to), blocked = evolveBlocked(i, to);
     return '<button type="button" class="btn ghost" data-act="evolve-piece" data-i="' + i + '" data-t="' + to + '"' +
-      (S.wallet < cost ? ' disabled' : '') + '><span>' + NAMES[to] + '</span><b>' + cost + ' coins</b></button>';
+      (S.wallet < cost || blocked ? ' disabled' : '') + '><span>' + NAMES[to] + '</span><b>' + (blocked ? 'Last row' : cost + ' coins') + '</b></button>';
   }).join('');
   openModal('<div class="menu"><h2>Evolve ' + NAMES[from] + '</h2><p class="fine">You have ' + S.wallet +
     ' coins.</p><div class="evolve-options">' + options + '</div><div class="row">' +
@@ -1394,21 +1510,21 @@ function closeEvolve() {
 }
 
 function applyPower(k, i, to) {
-  if (!S || S.over || S.busy || S.turn !== 1 || S.powerUsed || S.mode?.power !== k || !S.tgts.includes(i)) return;
-  const st = S.st;
+  if (!S || S.over || S.busy || !myTurn() || S.powerUsed || S.mode?.power !== k || !S.tgts.includes(i)) return;
+  const st = S.st, mine = me();
   let cost;
   if (k === 'mobilize') {
     const v = st.B[i];
-    cost = v && sideOf(v) === 1 ? evolvePrice(typeOf(v), to) : null;
-    if (cost === null || S.wallet < cost) return;
+    cost = v && sideOf(v) === mine ? evolvePrice(typeOf(v), to) : null;
+    if (cost === null || S.wallet < cost || evolveBlocked(i, to)) return;
     if (modalKind === 'evolve') closeEvolve();
   }
-  S.undo.push(snapshot()); if (S.undo.length > 12) S.undo.shift();
-  if (k === 'reinforce') { st.B[i] = 11; st.ID[i] = st.nextId++; S.spawn.add(st.ID[i]); st.OW[i] = 1; }
+  remember();
+  if (k === 'reinforce') { st.B[i] = mine * 10 + 1; st.ID[i] = st.nextId++; S.spawn.add(st.ID[i]); st.OW[i] = mine; }
   else if (k === 'fortify') { st.SH[i] = 1; }
   else if (k === 'airstrike') { boom(i); st.B[i] = 0; st.ID[i] = 0; }
-  else if (k === 'mobilize') { st.B[i] = 10 + to; S.wallet -= cost; }
-  else if (k === 'annex') { st.B[i] = 10 + typeOf(st.B[i]); }
+  else if (k === 'mobilize') { st.B[i] = mine * 10 + to; S.wallet -= cost; }
+  else if (k === 'annex') { st.B[i] = mine * 10 + typeOf(st.B[i]); }
   if (k !== 'mobilize') S.inv[k]--;
   S.powerUsed = true; S.mode = null; S.tgts = []; S.hint = null;
   sfx('power'); fxEl(i, 'ping', '', 800);
@@ -1417,43 +1533,51 @@ function applyPower(k, i, to) {
   const w = winner(st, S.L); if (w) endBattle(w);
 }
 
+/* How many of power k the current player can still buy: 3 in stock at most, and p.max in one game if the power has a max. */
+function canStock(k) {
+  const n = S.inv[k] || 0, max = POWERS[k].max;
+  return Math.max(0, Math.min(3 - n, max ? max - n - (S.inv[k + 'Used'] || 0) : 3));
+}
+const canBuy = k => S.wallet >= POWERS[k].cost && canStock(k) > 0;
 function openShop(purchase = '') {
   if (!S || S.paused) return;
   const L = S.L;
-  const cards = POWER_ORDER.map((k, i) => {
+  const cards = POWER_ORDER.filter(k => !S.pvp || powerOn(k, L)).map((k, i) => {
     const p = POWERS[k], n = S.inv[k] || 0, locked = !powerOn(k, L);
     return '<div class="shopcard' + (locked ? ' locked' : '') + (purchase === k ? ' purchased' : '') + '" id="shop-' + k + '" style="--i:' + i + '"><span class="pi">' + ic(locked ? 'lock' : p.icon) + '</span>' +
       '<span class="pd"><b>' + p.name + '</b><small>' + (locked ? 'Unlocks in Mission ' + p.at : p.desc) + '</small></span>' +
       (locked ? '' : k === 'mobilize' ? '<span class="pb"><em>Base ' + p.cost + '</em><button class="btn small" data-act="arm-evolve"' +
         (S.powerUsed || !powerTargets(k).length ? ' disabled' : '') + '>Choose piece</button></span>' :
-        '<span class="pb"><em>Owned ' + n + '/3</em><button class="btn small" data-act="buy" data-p="' + k + '"' +
-        (S.wallet < p.cost || n >= 3 ? ' disabled' : '') + '>Buy ' + p.cost + '</button></span>') + '</div>';
+        '<span class="pb"><em>Owned ' + n + '/' + (n + canStock(k)) + '</em><button class="btn small" data-act="buy" data-p="' + k + '"' +
+        (canBuy(k) ? '' : ' disabled') + '>' + (p.max && !n && !canStock(k) ? 'Used up' : 'Buy ' + p.cost) + '</button></span>') + '</div>';
   }).join('');
-  const ssOwn = !!S.st.sidestep[1];
-  const ssCard = '<div class="shopcard' + (purchase === 'sidestep' ? ' purchased' : '') + '" id="shop-sidestep" style="--i:' + POWER_ORDER.length + '"><span class="pi">' + ic('up') + '</span><span class="pd"><b>Sidestep Orders</b><small>Permanent. A pawn that cannot move forward may step sideways onto empty land.</small></span><span class="pb"><em>' + (ssOwn ? 'Owned' : 'Upgrade') + '</em><button class="btn small" data-act="buy-ss"' + (ssOwn || S.wallet < SS_COST ? ' disabled' : '') + '>' + (ssOwn ? 'Owned' : 'Buy ' + SS_COST) + '</button></span></div>';
+  const ssOwn = !!S.st.sidestep[me()];
+  const ssCard = '<div class="shopcard' + (purchase === 'sidestep' ? ' purchased' : '') + '" id="shop-sidestep" style="--i:' + POWER_ORDER.length + '"><span class="pi">' + ic('up') + '</span><span class="pd"><b>Sidestep Orders</b><small>' + (S.pvp ? 'For this game.' : 'Permanent.') + ' A pawn that cannot move forward may step sideways onto empty land.</small></span><span class="pb"><em>' + (ssOwn ? 'Owned' : 'Upgrade') + '</em><button class="btn small" data-act="buy-ss"' + (ssOwn || S.wallet < SS_COST ? ' disabled' : '') + '>' + (ssOwn ? 'Owned' : 'Buy ' + SS_COST) + '</button></span></div>';
   openModal('<div class="shop' + (purchase ? ' purchase-update' : '') + '"><div class="eyebrow">Spend your coins</div><h2>The Armory</h2><div class="wallet">' + ic('coin') + '<b>' + S.wallet + '</b> coins</div>' +
-    '<div class="shoplist">' + cards + ssCard + '</div><p class="fine">Use one Power per turn. Powers do not use up your move. Stock up to 3 of each power you buy in advance.</p>' +
+    '<div class="shoplist">' + cards + ssCard + '</div><p class="fine">Use one Power per turn. Powers do not use up your move. Stock up to 3 of a power. Coins and powers last for this game only.</p>' +
     '<div class="row"><button class="btn primary" id="shop-close" data-act="close-shop">Done</button></div></div>', 'shop');
   tutEvent('armory-open'); tutShow();
 }
 const SS_COST = 30;
 function buySS() {
-  if (S.st.sidestep[1] || S.wallet < SS_COST) return;
-  S.wallet -= SS_COST; S.st.sidestep[1] = 1; sfx('coin'); hud(); openShopKeep('sidestep'); toast('Sidestep Orders bought. Blocked pawns can step sideways.');
+  if (S.st.sidestep[me()] || S.wallet < SS_COST) return;
+  dropRivalUndo(); S.wallet -= SS_COST; S.st.sidestep[me()] = 1; sfx('coin'); hud(); openShopKeep('sidestep'); toast('Sidestep Orders bought. Blocked pawns can step sideways.');
 }
 function buy(k) {
   const p = POWERS[k];
   if (k === 'mobilize') { closeShop(); return armPower(k); }
-  if (S.wallet < p.cost || (S.inv[k] || 0) >= 3) return;
-  S.wallet -= p.cost; S.inv[k] = (S.inv[k] || 0) + 1; sfx('coin');
+  if (!canBuy(k)) return;
+  dropRivalUndo(); S.wallet -= p.cost; S.inv[k] = (S.inv[k] || 0) + 1; sfx('coin');
   hud(); openShopKeep(k); tutEvent('buy:' + k);
 }
 function openShopKeep(purchase) { const sc = $('#modal-body').scrollTop; openShop(purchase); $('#modal-body').scrollTop = sc; }
 function closeShop() { closeModal(); render(); tutEvent('armory-close'); }
 
 function hint() {
-  if (!S || S.busy || S.turn !== 1 || S.over) return;
-  const m = aiMove(S.st, 1, 2, 0);
+  if (!S || S.pvp || S.busy || S.turn !== 1 || S.over) return;
+  const seen = new Map();
+  S.trail.forEach(k => seen.set(k, (seen.get(k) || 0) + 1));
+  const m = hintMove(S.st, S.L, S.round, seen);
   if (!m) return toast('No moves available.');
   S.sel = -1; S.moves = []; S.mode = null; S.tgts = [];
   const hid = !shown(m.t);
@@ -1465,7 +1589,7 @@ function hint() {
 
 /* ---------- end of battle ---------- */
 function rememberFallenKing(v, i) {
-  if (typeOf(v) === 6 && isFoe(S.st, sideOf(v))) S.fallenKing = { v, i };
+  if (typeOf(v) === 6 && (S.pvp || isFoe(S.st, sideOf(v)))) S.fallenKing = { v, i };
 }
 
 function burstDirection(node, x, y, strength) {
@@ -1490,8 +1614,9 @@ function resultBurst(i, count) {
   $('#fx-layer').appendChild(burst);
 }
 
-function playBattleResult(won, reduced) {
-  const board = $('#board'), { st } = S;
+/* hero = the side whose pieces celebrate a win: you, or the player who won. */
+function playBattleResult(won, reduced, hero = 1) {
+  const board = $('#board'), { st } = S, foe = s => S.pvp ? s === 3 - hero : isFoe(st, s);
   const center = Math.floor(st.H / 2) * st.W + Math.floor(st.W / 2);
   const kings = new Set();
   if (won && S.fallenKing) {
@@ -1509,17 +1634,30 @@ function playBattleResult(won, reduced) {
     const { c, r } = cellXY(i), node = S.nodes.get(st.ID[i]);
     if (!won && !reduced) burstDirection(S.sq[i], c - st.W / 2 + .5, r - st.H / 2 + .5, 1.8);
     if (!node) continue;
-    if (!won || (typeOf(st.B[i]) === 6 && isFoe(st, sideOf(st.B[i])))) {
+    if (!won || (typeOf(st.B[i]) === 6 && foe(sideOf(st.B[i])))) {
       node.classList.add(won ? 'result-king' : 'burst-piece');
       if (won) kings.add(i);
       if (!reduced) burstDirection(node, c - st.W / 2 + .5, r - st.H / 2 + .5, 2.7);
-    } else if (st.team[sideOf(st.B[i])] === st.team[1]) {
+    } else if (st.team[sideOf(st.B[i])] === st.team[hero]) {
       node.classList.add('result-winner');
     }
     node.classList.remove('fog');
   }
   if (won) {
-    if (!kings.size) kings.add(S.last?.[1] ?? center);
+    if (!kings.size) {
+      /* Won on a goal (flag or pawns), so no King fell. The strongest enemy piece left blows up instead. */
+      let lead = -1;
+      for (let i = 0; i < st.N; i++) {
+        const v = st.B[i];
+        if (v && foe(sideOf(v)) && S.nodes.get(st.ID[i]) && (lead < 0 || typeOf(v) > typeOf(st.B[lead]))) lead = i;
+      }
+      if (lead >= 0) {
+        const { c, r } = cellXY(lead), node = S.nodes.get(st.ID[lead]);
+        node.classList.add('result-king');
+        if (!reduced) burstDirection(node, c - st.W / 2 + .5, r - st.H / 2 + .5, 2.7);
+        kings.add(lead);
+      } else kings.add(center);
+    }
     for (const i of kings) resultBurst(i, reduced ? 0 : 30);
   } else {
     resultBurst(center, reduced ? 0 : 36);
@@ -1556,8 +1694,12 @@ function endBattle(w, why) {
   setMissionCard(false); setViewChoices(false); hideHudTip();
   if (modalKind && !S.paused) closeModal();
   hideCoach(); render();
-  const L = S.L, won = w === 1;
   const reduced = reducedMotion.matches;
+  if (S.pvp) {
+    if (w !== 3) { MUSIC.play('win'); if (window.CR?.resultDelay !== 0) { try { playBattleResult(true, reduced, w); } catch (err) { /* the result must still open */ } } }
+    return endDuel(w, why, reduced);
+  }
+  const L = S.L, won = w === 1;
   const delay = window.CR?.resultDelay ?? (reduced ? 650 : 3000);
   MUSIC.play(won ? 'win' : 'lose');
   if (delay > 0) { try { playBattleResult(won, reduced); } catch (err) { /* the scorecard must still open */ } }
@@ -1571,7 +1713,7 @@ function endBattle(w, why) {
     cleared = sr.w >= need;
     const passBonus = cleared ? 30 : 0;
     const gain = S.earned + L.award + (bt ? 15 : 0) + (bl ? 15 : 0) + passBonus;
-    const total = S.wallet + gain - S.earned;
+    const total = P.points + gain;
     const rewards = [
       ['Coins earned in battle', countValue(S.earned, 0, '+'), ''],
       ['Game won', countValue(L.award, 0, '+'), ''],
@@ -1579,11 +1721,11 @@ function endBattle(w, why) {
       [ic(bl ? 'check' : 'close') + 'Lost ' + L.bonus.loss + ' or fewer pieces (lost ' + S.lost + ')', countValue(bl ? 15 : 0, 0, bl ? '+' : ''), bl ? 'ok' : 'miss']
     ];
     if (cleared) rewards.push([ic('check') + 'Mission cleared', countValue(passBonus, 0, '+'), 'ok']);
-    rewards.push(['Coin total', P.points + ' &rarr; ' + countValue(total, P.points), 'total']);
+    rewards.push(['Score', P.points + ' &rarr; ' + countValue(total, P.points), 'total']);
     rows = rewards.map(([label, amount, cls], i) =>
       '<div class="rrow ' + cls + '" style="--i:' + i + '"><span>' + label + '</span><b>' + amount + '</b></div>').join('');
     P.points = total;
-    P.inv = Object.assign({}, S.inv); if (S.st.sidestep[1]) P.sidestep = 1;
+    if (S.st.sidestep[1]) P.sidestep = 1;
     if (cleared) { P.stars[S.li] = Math.max(P.stars[S.li] || 0, sr.best || 1); }
     if (!cleared) sfx('win');
   } else {
@@ -1595,7 +1737,7 @@ function endBattle(w, why) {
   save();
   const boss = L.slot === 7, bo3 = L.bo === 3;
   const title = cleared ? (last ? 'You are a Superpower' : boss ? 'Confrontation won' : 'Mission cleared') : failed ? (bo3 ? 'Series lost' : 'Mission failed') : won ? 'Game won' : (why === 'limit' ? 'Out of time' : 'Game lost');
-  const sub = won ? (why === 'limit' ? 'The turn limit passed and you held more land.' : winReason(S.st, L)) : (why === 'limit' ? 'The turn limit passed and the enemy held more land.' : 'Your army was beaten. Coins from this game are not kept.');
+  const sub = won ? (why === 'limit' ? 'The turn limit passed and you held more land.' : winReason(S.st, L)) : (why === 'limit' ? 'The turn limit passed and the enemy held more land.' : 'Your army was beaten. This game adds nothing to your score.');
   const gameNo = sr.w + sr.l;
   const series = cleared ? 'Series won ' + score + '.' : failed ? 'Series lost ' + score + '. Start the mission again.' : 'Series score ' + score + '. First to 2 wins.';
   let btns = '<button class="btn ghost" data-act="to-map">Mission map</button>';
@@ -1713,15 +1855,17 @@ function openMenu(focusAction = 'resume') {
     $('#scr-game').inert = true;
     if (capEl) capEl.inert = true;
   }
-  openModal('<div class="pause-content"><header><h2 id="pause-title">Paused</h2><p>Mission ' + S.L.n + ' · ' + S.L.name + '</p></header>' +
+  openModal('<div class="pause-content"><header><h2 id="pause-title">Paused</h2><p>' + (S.pvp ? 'Two players' : 'Mission ' + S.L.n) + ' · ' + S.L.name + '</p></header>' +
     '<button class="btn primary big" data-act="resume">Resume</button><div class="pause-grid">' +
     '<button type="button" class="menu-tile view-tile" data-act="board-view" aria-pressed="' + is3D + '">' +
     '<span class="view-glyph" aria-hidden="true">' + (is3D ? '3D' : '2D') + '</span><span class="tile-label">Board view &middot; tap for ' + (is3D ? '2D' : '3D') + '</span></button>' +
     menuTile('retry', 'restart', 'Restart') +
-    menuTile('to-map', 'map', 'Mission map') +
+    (S.pvp ? '' : '<button type="button" class="menu-tile" data-act="country"><span class="menu-icon flagic" aria-hidden="true">' + flagSVG(country().code) +
+    '</span><span class="tile-label">Country</span></button>' +
+    menuTile('to-map', 'map', 'Mission map')) +
     menuTile('to-home', 'home', 'Home') +
     menuTile('rules', 'rules', 'How to play') +
-    menuTile('tips', 'tips', S.tut.on ? 'Tips on' : 'Tips off', S.tut.on) +
+    (S.pvp ? '' : menuTile('tips', 'tips', S.tut.on ? 'Tips on' : 'Tips off', S.tut.on)) +
     menuTile('sound', 'sound', P.muted ? 'Sound off' : 'Sound on', !P.muted) +
     menuTile('music', 'music', P.musicMuted ? 'Music off' : 'Music on', !P.musicMuted) +
     menuTile('camera-reset', 'camera', 'Camera reset') + '</div></div>', 'pause');
@@ -1756,6 +1900,7 @@ function battleStep(fn) {
 }
 
 function openSettings() {
+  homeOpener = '#btn-settings';
   $('#scr-title').inert = true;
   openModal('<div class="settings-content"><div class="mission-head"><h2 id="settings-title">Settings</h2>' +
     '<button class="iconbtn" type="button" data-act="close" aria-label="Close settings">&times;</button></div>' +
@@ -1769,7 +1914,7 @@ function openRules() {
   if (!S) return;
   const L = S.L;
   openModal('<div class="menu"><div class="eyebrow">How to play</div><h2>' + L.name + '</h2>' +
-    '<div class="goal"><b>Mission</b><span>' + L.goal + '</span></div>' +
+    '<div class="goal"><b>' + (S.pvp ? 'Goal' : 'Mission') + '</b><span>' + L.goal + '</span></div>' +
     '<p class="fine">' + turnLimitText(L) + '</p>' +
     '<h3>What you can use</h3><div class="bcards">' + L.news.map((n, i) => '<div class="bcard" style="--i:' + i + '">' + newsIcon(n.k) + '<span><b>' + n.t + '</b><small>' + countBriefNumbers(n.d) + '</small></span></div>').join('') + '</div>' +
     '<p class="fine">Tap a piece, then a green dot to move. A red ring is a capture. Every land square you step on becomes yours and earns coins.</p>' +
@@ -1872,6 +2017,7 @@ function wire() {
     P.muted = P.musicMuted = !(P.muted && P.musicMuted);
     save(); renderTitle(); MUSIC.sync(); sfx('ui');
   };
+  $('#btn-duel').onclick = () => { sfx('ui'); openDuels(); };
   $('#btn-settings').onclick = openSettings;
   $('#map-back').onclick = () => { sfx('ui'); loader(() => { renderTitle(); show('scr-title'); }, 600); };
   $('#nation-card').onclick = () => openNationSetup(() => { renderMap(); });
@@ -1879,7 +2025,7 @@ function wire() {
   $('#undo').onclick = undo;
   $('#hint').onclick = hint;
   $('#danger').onclick = () => { S.danger = !S.danger; render(); };
-  $('#armory').onclick = () => { if (!S || S.over) return; if (!armOpen()) return toast('The Armory opens at ' + ARM_MIN + ' coins. You have ' + S.wallet + '.'); if (S.busy || S.turn !== 1) return toast('Wait for your turn to open the Armory.'); openShop(); };
+  $('#armory').onclick = () => { if (!S || S.over) return; if (!armOpen()) return toast('The Armory opens at ' + ARM_MIN + ' coins. You have ' + S.wallet + '.'); if (S.busy || !myTurn()) return toast('Wait for your turn to open the Armory.'); openShop(); };
   $('#powers').addEventListener('click', e => { const b = e.target.closest('.pw'); if (b) armPower(b.dataset.p); });
   $('#regions').addEventListener('click', e => { const b = e.target.closest('.rchip'); if (!b) return; const k = +b.dataset.k; S.regHL = S.regHL === k ? -1 : k; render(); });
   $('#c-next').onclick = tutNext;
@@ -1911,7 +2057,7 @@ function wire() {
         label.textContent = a === 'retry' ? 'Tap again to restart' : 'Tap again to go home';
         return;
       }
-      if (a === 'retry' || a === 'to-home' || a === 'to-map') S.leaving = true;
+      if (a === 'to-home' || a === 'to-map') S.leaving = true;
     }
     if (a === 'close') { closeModal(); if (S && S.tut) tutShow(); }
     else if (a === 'resume') resumeBattle();
@@ -1924,7 +2070,19 @@ function wire() {
     else if (a === 'to-map') loader(() => { closeModal(); S = null; renderMap(); show('scr-map'); });
     else if (a === 'to-home') loader(() => { closeModal(); S = null; renderTitle(); show('scr-title'); });
     else if (a === 'install-ok') closeModal();
-    else if (a === 'retry') { const i = S.li, L = LEVELS[i], sr = P.series[i] || { w: 0, l: 0 }; curtain('Mission ' + L.n + ' &middot; ' + L.name, L.bo === 3 ? 'Game ' + (sr.w + sr.l + 1) + ' of 3' : 'Try again', () => { closeModal(); S = null; startBattle(i); }, { music: 'build' }); }
+    else if (a === 'duel') { DUEL.score = { 1: 0, 2: 0 }; startDuel(+b.dataset.i, 1); }
+    else if (a === 'rematch') startDuel(DUEL.i, 3 - S.first);
+    else if (a === 'retry' && S.pvp) startDuel(DUEL.i, S.first);
+    else if (a === 'retry') {
+      const restart = () => {
+        const i = S.li, L = LEVELS[i], sr = P.series[i] || { w: 0, l: 0 };
+        curtain('Mission ' + L.n + ' &middot; ' + L.name, L.bo === 3 ? 'Game ' + (sr.w + sr.l + 1) + ' of 3' : 'Try again', () => { closeModal(); S = null; startBattle(i); }, { music: 'build' });
+      };
+      /* From the pause menu, Back returns to it; from the result sheet there is nothing to go back to. */
+      openCountryPicker('Restart mission', restart, { leave: true, cancel: modalKind === 'pause' ? () => openMenu('retry') : null });
+    }
+    else if (a === 'country') openCountryPicker('Done', () => openMenu('country'), { keep: true, cancel: () => openMenu('country') });
+    else if (a === 'country-cancel') { const cb = countryCtx?.cancel; countryCtx = null; openNationSetup.then = null; if (cb) cb(); }
     else if (a === 'next-level') { const i = S.li + 1, L = LEVELS[i]; curtain('Next stage', 'Mission ' + L.n + ': ' + L.name, () => { closeModal(); S = null; renderMap(); openBriefing(i); show('scr-map'); }, { cls: 'next', hold: 900, music: 'lift' }); }
     else if (a === 'rules') openRules();
     else if (a === 'rules-back') openMenu('rules');
@@ -1937,16 +2095,16 @@ function wire() {
     else if ((a === 'mission-select' || a.startsWith('dev-')) && !isOwner()) return;
     else if (a === 'mission-select') openDev();
     else if (a === 'reset') {
-      openModal('<div class="menu"><h2>Reset progress?</h2><p class="story">This clears your stars, coins and powers. It cannot be undone.</p><div class="row"><button class="btn ghost" data-act="settings-back">Cancel</button><button class="btn danger" data-act="reset-ok">Reset everything</button></div></div>', 'menu');
+      openModal('<div class="menu"><h2>Reset progress?</h2><p class="story">This clears your stars, score and upgrades. It cannot be undone.</p><div class="row"><button class="btn ghost" data-act="settings-back">Cancel</button><button class="btn danger" data-act="reset-ok">Reset everything</button></div></div>', 'menu');
     }
     else if (a === 'reset-ok') {
-      Object.assign(P, { sidestep: 0, points: 0, inv: {}, stars: [], series: {} });
+      Object.assign(P, { sidestep: 0, points: 0, stars: [], series: {} });
       save(); renderTitle(); openSettings();
     }
     else if (a === 'dev-play') { const i = +b.dataset.i; closeModal(); S = null; startBattle(i, { dev: true }); }
     else if (a === 'dev-unlock') { LEVELS.forEach((_, i) => { P.stars[i] = P.stars[i] || 1; }); save(); toast('All missions unlocked.'); }
-    else if (a === 'dev-points') { P.points += 200; save(); toast('+200 coins (applies to the next battle).'); }
-    else if (a === 'dev-powers') { POWER_ORDER.filter(k => k !== 'mobilize').forEach(k => { P.inv[k] = 3; }); save(); toast('3 of each stockable power (applies to the next battle).'); }
+    else if (a === 'dev-points') { DEV.coins += 200; toast('+200 coins (applies to the next battle).'); }
+    else if (a === 'dev-powers') { POWER_ORDER.filter(k => k !== 'mobilize').forEach(k => { DEV.inv[k] = POWERS[k].max || 3; }); toast('A full stock of each stockable power (applies to the next battle).'); }
     else if (a === 'buy-ss') buySS();
     else if (a === 'brief-next') { BR.p++; renderBrief(); }
     else if (a === 'brief-back') { BR.p--; renderBrief(); }
@@ -1954,8 +2112,11 @@ function wire() {
     else if (a === 'custom-country') openCustomCountry();
     else if (a === 'country-back') { openCountryStep(); $('[data-act="custom-country"]').focus(); }
     else if (a === 'nation-ok') {
-      save(); closeModal(); applyColor();
-      const cb = openNationSetup.then; openNationSetup.then = null; if (cb) cb();
+      /* Done from the Pause picker swaps the sheet back to Pause. Closing it would step browser history and resume the battle. */
+      const keep = !!countryCtx?.keep && !!S?.paused;
+      if (countryCtx?.leave && S) S.leaving = true;
+      save(); if (!keep) closeModal(); applyColor();
+      const cb = openNationSetup.then; openNationSetup.then = null; countryCtx = null; if (cb) cb();
     }
   });
   $('#modal').addEventListener('click', e => {
@@ -1988,6 +2149,7 @@ function wire() {
     if (S?.paused) resumeBattle();
     else if (modalKind === 'shop') closeShop();
     else if (modalKind === 'evolve') closeEvolve();
+    else if (modalKind === 'setup' && countryCtx && !countryCtx.cancel) return; /* result-sheet restart picker: no Back, so Escape must not strand the player */
     else if (modalKind && modalKind !== 'result') closeModal();
     else if (activeHudTip) hideHudTip();
     else if (!$('#view-choices').hidden) closeViewChoices();

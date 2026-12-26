@@ -101,6 +101,12 @@ function regionStats(st, L) {
   return out;
 }
 
+/* Annex can turn a piece that stands on the land of side s, or on a square that touches that land on one of its 4 sides. */
+function inAnnexReach(st, i, s) {
+  const c = i % st.W;
+  return st.OW[i] === s || (i >= st.W && st.OW[i - st.W] === s) || (i + st.W < st.N && st.OW[i + st.W] === s) ||
+    (c > 0 && st.OW[i - 1] === s) || (c < st.W - 1 && st.OW[i + 1] === s);
+}
 function incomeFor(st, L, side) {
   const own = ownedCount(st, side);
   let cities = 0;
@@ -365,6 +371,98 @@ function search(st, side, depth, noise, only) {
   let pick = cands[0], pv = -Infinity;
   for (const c of cands) { const v = c.s + Math.random() * noise; if (v > pv) { pv = v; pick = c; } }
   return pick.m;
+}
+
+/* Steps from square g to every square, on foot (over land) or by ship (over sea and ports). Pieces in the way are ignored. */
+function stepsFrom(st, g, ship) {
+  const W = st.W, out = new Array(st.N).fill(99), q = [g];
+  out[g] = 0;
+  for (let k = 0; k < q.length; k++) {
+    const i = q[k], r = (i / W) | 0, c = i % W;
+    for (const d of D8) {
+      const rr = r + d[0], cc = c + d[1], j = rr * W + cc;
+      if (rr < 0 || rr >= st.H || cc < 0 || cc >= W || out[j] < 99) continue;
+      if (ship ? st.TR[j] === 2 || st.PT[j] : st.TR[j] === 0) { out[j] = out[i] + 1; q.push(j); }
+    }
+  }
+  return out;
+}
+
+/* What the Hint needs to know about the mission: every city, port and tower to hold, with the walk and the sail to it. */
+function goalMap(st, L) {
+  const sites = [];
+  if (L.hold) for (let i = 0; i < st.N; i++) if (st.CT[i] || st.PT[i] || st.TW[i]) sites.push({ i, walk: stepsFrom(st, i, false), sail: stepsFrom(st, i, true) });
+  return sites;
+}
+
+/* How well the board serves the mission goal for side 1, on top of evalFor(). Only the Hint uses it.
+   evalFor() counts material and a little land, so on its own it shuffles pieces until the turn limit when nothing can be captured. */
+function goalScore(st, L, sites, round) {
+  const W = st.W, kings = [], men = [];
+  /* at the turn limit more land wins and equal land loses, so land counts for more as the limit comes near */
+  const late = L.hold || L.escort || L.survive ? 0 : Math.min(1, round / L.maxRounds), land = 14 + 46 * late * late;
+  let e = late && landLead(st) ? 200 * late : 0;
+  for (let i = 0; i < st.N; i++) {
+    const v = st.B[i];
+    if (v && typeOf(v) === 6 && sideOf(v) === 2) kings.push(i);
+    if (v && sideOf(v) === 1) {
+      const t = typeOf(v);
+      if (t !== 6) men.push(i);
+      if (st.IC[i] && st.IC[i] <= round + 1 && t !== 0 && t !== 8 && t !== 9) e -= VAL[t]; /* this ice cracks before the piece can move again */
+    }
+    if (st.TR[i] === 0 && st.OW[i] && !st.IC[i]) e += st.OW[i] === 1 ? land : -land; /* ice is land that will be lost */
+  }
+  const dist = (a, b) => Math.max(Math.abs(((a / W) | 0) - ((b / W) | 0)), Math.abs(a % W - b % W));
+  for (const i of men) {
+    if (st.escort && typeOf(st.B[i]) === st.escort) e -= 40 * ((i / W) | 0);
+    if (kings.length) e -= 8 * Math.min(...kings.map(k => dist(i, k)));
+  }
+  const prize = 200 + 900 * Math.max(0, round / L.maxRounds - 0.3); /* a hold mission is lost at the limit, so waiting gets worse with time */
+  for (const g of sites) {
+    if (st.OW[g.i] === 1) { e += prize; continue; }
+    let near = 12; /* a Jet claims nothing, so it is not on its way anywhere */
+    for (const i of men) { const t = typeOf(st.B[i]); if (t !== 0) near = Math.min(near, t === 8 ? g.sail[i] : t === 9 ? Math.min(g.sail[i], g.walk[i]) : g.walk[i]); }
+    e -= prize / 8 * near;
+  }
+  return e;
+}
+const boardKeyOf = st => st.B.join();
+
+/* The move the Hint button suggests to side 1. seen (optional) maps boardKeyOf() to how often that position came up after your moves,
+   so the hint does not send a piece back and forth. */
+function hintMove(st, L, round, seen) {
+  const v = st.fac ? view(st, 1).st : st, sites = goalMap(v, L);
+  const ms = genAll(st, 1);
+  if (!ms.length) return null;
+  orderMoves(ms, st);
+  const look = ms.length <= 60 ? 2 : 1; /* also look at your own next move, unless the army is so large that a slow phone would wait */
+  let best = null, top = -Infinity;
+  for (const m of ms) {
+    const c = clone(v);
+    apply(c, m);
+    let s;
+    if (winner(c, L, { round, hold: 0 }) === 1) s = 1e6;
+    else {
+      const extra = goalScore(c, L, sites, round) - 90 * ((seen && seen.get(boardKeyOf(c))) || 0);
+      s = extra - nm(c, 2, look, -Infinity, extra - top);
+    }
+    if (s > top) { top = s; best = m; }
+  }
+  return best;
+}
+
+/* The same key hintMove() uses, for a position on the real board. */
+const seenKey = st => boardKeyOf(st.fac ? view(st, 1).st : st);
+
+/* End of a round in a two-player game: 1 or 2 = that player wins, 3 = draw. More land wins at the turn limit, and equal land is a draw
+   (closeRound() gives that tie to the computer, which would be unfair between two people). */
+function closeDuel(st, L, run) {
+  const w = winner(st, L, run);
+  if (w) return { w, why: '' };
+  run.round++;
+  if (run.round <= L.maxRounds) return { w: 0, why: '' };
+  const a = ownedCount(st, 1), b = ownedCount(st, 2);
+  return { w: a > b ? 1 : b > a ? 2 : 3, why: 'limit' };
 }
 
 /* True when `side` owns every city, port and radar tower on the board (and there is at least one). */

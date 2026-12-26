@@ -39,13 +39,14 @@ Mission 1 is won by moving a pawn to the top row, or by capturing every enemy pa
 
 ## Home screen
 
-The home screen is the first screen you see. It has three parts.
+The home screen is the first screen you see. It has four parts.
 
 - **Play.** The button text depends on your saved progress:
   - No progress: **Play**. The first press asks for your username, country and avatar.
   - Some progress: **Continue: Mission N**, where N is the first mission you have not cleared. The map opens with that mission's briefing.
   - Every mission cleared: **Mission map**. The map opens with no briefing.
 - **Progress line.** It sits above the button once you have progress. It shows the total stars and the number of cleared missions, for example `★ 3 · 1/100 cleared`.
+- **Two players.** It sits under the Play button. It opens the list of two-player boards. See Two players.
 - **Icon bar.** It runs along the bottom.
   - **Sound on** or **Sound off**. It turns sound effects and music off or on together. The label says **Sound off** only when both are off.
   - **Settings**. It opens the Settings sheet. See Settings below.
@@ -87,7 +88,7 @@ Row 1, from left to right:
 - **Menu** (three lines). It opens the pause menu. See Pause menu below.
 - **Mission title**. It shows the mission number and name. Tap it to open the Mission card.
 - **View**. It opens a chooser below this row. Pick **3D**, **2D** or **Reset**.
-- **Coins**. It shows your coin count. Tap it to see a short tip about spending coins in the Armory.
+- **Coins**. It shows the coins you have in this game. Tap it to see a short tip about spending coins in the Armory. Each game starts with its own coins, and they do not carry over.
 
 The **Board view** tile at the top of the pause menu also switches the view. The board starts in 3D. Your view choice and camera angle are saved in this browser.
 
@@ -136,9 +137,11 @@ Tap **Menu** in the battle header. The battle stops, and a full-screen pause men
 
 To leave the menu, press **Resume**, press Escape, press the browser's Back button, or tap the dark area outside the menu.
 
+In a two-player game the menu has no Country, Mission map or Tips tiles. Restart starts the same board again, and the same player starts. Home leaves the battle. The score is kept.
+
 Pausing holds the enemy's turn. If the enemy was about to move, its moves run when you resume.
 
-Restart, Home and Mission map end the battle in progress. They do not count as a loss. Coins and powers bought in that battle are not kept, because the game saves them only when you win.
+Restart, Home and Mission map end the battle in progress. They do not count as a loss. Nothing from that battle is kept, including coins, powers and Sidestep Orders bought in it. The score changes only when you win.
 
 ## Settings
 
@@ -148,13 +151,39 @@ Open **Settings** from the home screen. The Settings sheet has **Reset progress*
 
   It lists every mission. Tap a row to start that mission with the tips on. Above the list are three buttons:
   - **Unlock all** sets every mission to at least one star, so all missions unlock.
-  - **+200 coins** adds 200 coins to your saved coins. It applies to the next battle you start.
-  - **All powers x3** sets your saved powers to 3 of each. It applies to the next battle you start.
+  - **+200 coins** adds 200 coins to the next mission you start. It is not saved.
+  - **All powers x3** gives you 3 of each power you can stock in the next mission you start. Blitz gets 2, its limit per game. Evolve is not included. It is not saved.
 
-  These buttons change your saved progress. Use them only for testing.
-- **Reset progress.** It opens a sheet titled **Reset progress?**. Choose **Cancel** to go back, or **Reset everything** to confirm. The reset clears your stars, coins, powers, Sidestep Orders and series scores. It keeps your username, country, avatar and sound settings. It does not show the first-run name and country steps again.
+  Only **Unlock all** changes your saved progress. The other two buttons apply to one battle and are then cleared. Use them only for testing.
+- **Reset progress.** It opens a sheet titled **Reset progress?**. Choose **Cancel** to go back, or **Reset everything** to confirm. The reset clears your stars, score, Sidestep Orders and series scores. It keeps your username, country, avatar and sound settings. It does not show the first-run name and country steps again.
 
 Close the sheet with the × button or Escape.
+
+## Two players
+
+Two people can play on one phone. Tap **Two players** on the home screen. The game lists four boards. Tap one to start it. A board is a small map that is separate from the campaign. It earns no stars and does not change your progress.
+
+| Board | Size | Turn limit | Coins each | Powers on sale | Goal |
+|---|---|---|---|---|---|
+| Quick clash | 5 by 5 | 16 | 50 | Reinforce, Fortify | Capture the other King. If the turns run out, more land wins. |
+| Two cities | 6 by 6 | 24 | 60 | Reinforce, Fortify | Capture the other King. If the turns run out, more land wins. |
+| Mountain pass | 6 by 6 | 24 | 60 | Reinforce, Fortify, Airstrike | Capture the other King. If the turns run out, more land wins. |
+| Full war | 8 by 8 | 40 | 80 | Reinforce, Fortify, Airstrike, Evolve, Blitz | Capture the other King, or hold 60% of the land. |
+
+The rules of a two-player game:
+
+- **Turns.** Player 1 starts. Each player moves once, then passes the phone. The turn limit counts rounds. One round is one move by each player.
+- **Winning.** Capturing the other King ends the game at once. Holding 60% of the land ends it at once on Full war. At the turn limit, the player with more land wins. Equal land is a draw.
+- **Coins and powers.** Each player has their own coins and powers. Each player starts with the coins in the table. Cities, ports and land pay coins each turn, as in a mission. The Armory is open from the first turn.
+- **Shields.** A shield stays on through the other player's turn. It is removed when its owner's next turn begins.
+- **Undo.** Undo takes back the last move. After a move, it works until the other player moves, uses a power or buys something. Agree to it together, because the phone may already be in the other player's hands.
+- **Hint.** There is no Hint. The Hint button is hidden.
+- **Threats.** The amber ! marks show from the start.
+- **Score.** A win adds one to that player's score. A draw does not. This is the win count for the two players. It is not the campaign score, and it is not saved. The score is on the result screen. Restart and Rematch keep it. Choosing a board from the Two players list resets it. Reloading the page also clears it, because the score is not saved.
+- **Rematch.** The result screen has **Home** and **Rematch**. Rematch starts the same board again, and the other player starts.
+- **Saving.** Two-player games do not change your stars, score, Sidestep Orders or series scores.
+
+For the pause menu in a two-player game, see Pause menu.
 
 ## Campaign structure
 
@@ -240,7 +269,7 @@ If an image is missing, the band shows its dark fallback colour and no picture. 
 2. Generate a new image from that entry. Make it a portrait PNG, 1024 by 1536 pixels. Keep the middle of the image quiet. The badges and the route sit there.
 3. Save the new PNG as `art/map/actNN.png`. Keep the old file if you want to go back.
 4. Convert the PNG to WebP at 768 by 1152 pixels. Save it as `superpower/img/map/actNN.webp`, and replace the old file. Check that the file is 768 by 1152 pixels.
-5. Bump the cache version in `superpower/sw.js`. The `V` constant is `cq-v24` now. Change it to a new value, such as `cq-v25`. The file comment says to bump `V` when a file changes.
+5. Bump the cache version in `superpower/sw.js`. The `V` constant is `cq-v29` now. Change it to a new value, such as `cq-v25`. The file comment says to bump `V` when a file changes.
 6. Open `http://localhost:8765/superpower/` and check the band. Check it in both the cleared and locked states.
 
 ### Add a theatre
@@ -271,7 +300,7 @@ An entry in `ACTS` with no missions built shows as a band with **Coming soon**. 
 | 2 | Open Ground | Skirmish | Flag | None | 25 |
 | 3 | Pawn Storm | Pressure | Flag | None | 30 |
 | 4 | Hold the Line | Objective | Flag, or survive 8 turns | None | 14 |
-| 5 | Crossfire | Elite | Flag | None | 30 |
+| 5 | No Mistakes | Elite | Flag | None | 30 |
 | 6 | Outnumbered | Gauntlet | Flag | None | 30 |
 | 7 | Frontier Captain | Boss (best of 3) | Flag. A new enemy pawn every 4 turns | None | 32 |
 | 8 | Rook Drill | Recon | King | None | 30 |
@@ -469,7 +498,7 @@ A mission can have more than one way to win. The first condition that becomes tr
 - **King.** Capture the enemy King to win. If your King is captured, you lose. Artillery can capture a King by shooting it. A Jet can capture a King by landing on it. With extra armies, every hostile King must fall. Your ally's King does not count, and losing it does not lose the game.
 - **Flag.** Get one of your pawns to the top row to win. If an enemy pawn reaches the bottom row, the enemy wins. If you capture every enemy pawn, you win. If you lose every pawn, you lose. Only missions 1 to 7 use the flag objective. On flag missions, the enemy has only pawns.
 - **Dom.** Hold the set share of the land. Mountains, walls and sea do not count. Cities, ports, radar towers and clouds count as land. Ice counts as land until it cracks. Missions 24, 26 to 28, 30, 31, 33 to 38, 40 to 42, 45, 48 to 50, 52, 54 to 56, 58, 61 to 63, 65, 68, 69, 70, 71, 72, 73, 75, 76, 77, 79, 80, 82, 83 and 84 use 60%. Missions 91 and 94 use 50%. Missions 98 and 100 use 45%. Mission 99 uses 55%. Your team's land counts, so your ally's land counts for you. A dominance win needs at least the set share. Any other team that reaches the share wins for its side.
-- **Survive N.** Keep the game going until N full turns have passed. Mission 4 uses 8. Mission 25 uses 10. Mission 67 uses 8. Mission 88 uses 10. You still lose if an enemy pawn reaches the bottom row on a flag mission. On a King mission, your King must still be alive when the turns run out.
+- **Survive N.** Keep the game going until N full turns have passed. Mission 4 uses 8. Mission 25 uses 10. Mission 67 uses 8. Mission 88 uses 10. You still lose if an enemy pawn reaches the bottom row on a flag mission. On a King mission, your King must still be alive when the turns run out. The turn bonus of a survive mission is never below N + 1, because the win is counted on the turn after the last one. Mission 67 therefore has a turn bonus of 9, and mission 88 has 11.
 - **Hold N.** Own every city, every port and every radar tower at the end of N turns in a row. The count resets if you lose one. Mission 13 has four cities and uses 5 turns. Mission 18 has two cities and uses 5 turns. Missions 32 and 39 have two cities each and use 6 turns. Missions 47, 53 and 60 have four ports each and use 6 turns. Mission 51 has one city and uses 5 turns. Mission 74 has one city and uses 6 turns. Mission 81 has four towers and uses 6 turns. Mission 95 has four cities and uses 5 turns. A hold count uses only squares you own. Your ally's cities do not count.
 - **Escort.** Your Rook must reach the top row. If it is captured, you lose. Mission 11 uses this objective.
 
@@ -493,7 +522,7 @@ Only boss missions (7, 14, 21, 28, 35, 42, 49, 56, 63, 70, 77, 84, 91, 98 and 10
 
 ## Powers
 
-You can use one power per turn as well as your move. You can keep up to three copies of each power you buy in advance. You pay for Evolve when you choose the new piece type.
+You can use one power per turn as well as your move. You can hold up to three copies of each power at once. Blitz is limited to 2 in each game. Coins and powers last for one game only. You pay for Evolve when you choose the new piece type.
 
 | Power | Cost | First mission | Effect |
 |---|---|---|---|
@@ -501,12 +530,12 @@ You can use one power per turn as well as your move. You can keep up to three co
 | Fortify | 20 | 18 | Shield one of your pieces. The shield lasts until the enemy's turn ends. A shielded piece cannot be captured or shot. |
 | Airstrike | 45 | 25 | Destroy any enemy piece except the King. From mission 85, only hostile pieces are targets, so your ally's pieces are never targeted. Shielded pieces cannot be targeted. Neutral militia cannot be targeted. |
 | Evolve | 40 base | 26 | Change one of your pieces other than the King into a different type. Choose Pawn, Knight, Bishop, Rook or Queen. |
-| Blitz | 35 | 33 | Take two moves this turn. The move after you use Blitz does not end your turn. The second move does. |
-| Annex | 50 | 34 | Convert an enemy piece, except the King or Queen, that stands on your land. Shielded pieces cannot be targeted. Neutral militia cannot be targeted. A ship on open sea cannot be annexed, because sea is never owned. A ship on a port can be. Only hostile pieces can be annexed, so your ally's pieces cannot be. |
+| Blitz | 60 | 33 | Take two moves this turn. The move after you use Blitz does not end your turn. The second move does. You can buy and use at most 2 in each game. When both are used, the Armory button reads **Used up**. |
+| Annex | 60 | 34 | Convert an enemy piece, except the King or Queen, that stands on your land, or on a square that touches your land on one of its 4 sides. Shielded pieces cannot be targeted. Neutral militia cannot be targeted. Sea is never owned, so a ship on sea can be annexed only when the sea square touches your land on one of its 4 sides. Only hostile pieces can be annexed, so your ally's pieces cannot be. |
 
 Each mission lists the powers it sells. A power that a mission does not list is locked there. The Armory shows locked powers with the mission where they unlock.
 
-Use Evolve from the power dock or choose it in the Armory, then tap one of your eligible pieces. The selector shows each option's price and disables choices you cannot afford. The price is 40 coins plus 10 for each point of value gained, or minus 10 for each point lost, with a minimum of 10 coins. Pawn is worth 1, Knight and Bishop 3, Rook 5 and Queen 9. Jets, Fleets and Barges count as 3 and Artillery counts as 4 when evolved. Saved copies of the old power convert to coins at the original 40-coin price.
+Use Evolve from the power dock or choose it in the Armory, then tap one of your eligible pieces. The selector shows each option's price and disables choices you cannot afford. The price is 40 coins plus 10 for each point of value gained, or minus 10 for each point lost, with a minimum of 10 coins. Pawn is worth 1, Knight and Bishop 3, Rook 5 and Queen 9. Jets, Fleets and Barges count as 3 and Artillery counts as 4 when evolved. Old saves convert stocked copies to score once. See Coins and stars.
 
 ## Enemy powers
 
@@ -521,37 +550,41 @@ The enemy starts with the coins set by `ewallet`. On income missions, it also ea
 
 The Armory opens when a mission has at least one power on sale. Missions 17 to 100 have one.
 
-The Armory button stays locked until you have 50 coins at least once in the mission. Once it opens, it stays open for that mission. You can only open it on your own turn.
+The Armory button stays locked until you have 50 coins at least once in the mission. Once it opens, it stays open for that mission. You can only open it on your own turn. In a two-player game the Armory is open from the first turn. See Two players.
 
 The Armory also sells **Sidestep Orders** for 30 coins. It appears in every Armory. Once you own it, a pawn that has no empty land straight ahead can step sideways onto empty land. It is permanent. Only your pawns get it. It is kept when you win a game, and reset progress clears it.
 
 ## Undo and Hint
 
-**Undo** takes back your last move or power. It also takes back the enemy's reply that followed it. It restores the board, your coins, your powers, the turn number, the hold streak and the ice. Undo works only on your turn. It is off while a tip is showing.
+**Undo** takes back your last move or power. It also takes back the enemy's reply that followed it. It restores the board, your coins, your powers, the turn number, the hold streak and the ice. Undo works only on your turn. It is off while a tip is showing. In a two-player game Undo works differently. See Two players.
 
-**Hint** searches your move and the enemy's reply, then shows one of your moves. It uses the full board, including hidden pieces. See Fog of war.
+**Hint** picks one of your moves and shows it. It scores each move against the goal of the mission, and it looks ahead. The look-ahead covers your move and the enemy's reply. When you have 60 moves or fewer, it also covers your next move.
+
+The score follows the goal. A win on the board now beats every other choice. On a turn-limit mission, land counts for more as the limit comes near, and a lead in land counts for more too. On a hold mission, Hint favours owning the cities, ports or towers, and it favours pieces that can reach them. On an escort mission, it favours moving the escorted piece towards the top row.
+
+Hint avoids a position you have already reached many times. It uses the full board, including hidden pieces, so it can point at a hidden piece. See Fog of war. The enemy computer does not use this score. Two-player games have no Hint.
 
 ## Coins and stars
 
-**Coins** are spent in the Armory. You earn them in three ways:
+**Coins** are spent in the Armory, and only in the game you are playing. You earn them in three ways:
 
 - **Captures.** A captured piece pays: pawn 5, knight 10, bishop 10, rook 15, queen 25, artillery 12, fleet 12, barge 8, Jet 12. The King pays nothing. Captured violet and orange pieces pay the same as enemy pieces. A neutral militia pawn pays 5, like a pawn.
 - **Land.** You earn land coins only when your move makes the square yours. A neutral square pays 2. An enemy square pays 3. From mission 85, a square of any hostile army pays 3. Stepping onto your ally's land pays nothing, because it does not change hands. A square you already own pays nothing. A Jet earns nothing for landing, because a Jet never claims land. A shot earns no land coins either.
 - **Income.** Income is set per mission by the `income` field. It is on in every mission from 10 onward, except 11, 29, 43, 44, 46, 57, 59, 64, 66, 67 and 78. Income starts at turn 2. You get 2 coins for each city you hold, 2 coins for each port you hold, plus 1 coin for every 8 squares of land you own, rounded down. You also get the bonus for each region you hold. Radar towers pay nothing. Only you and the main enemy earn income. Violet, orange and teal earn none. See Regions.
 
-Each mission has a **grant**. If you have fewer coins than the grant when you start, the game raises your coins to the grant. The grant is set in `data.js`.
+Each mission has a **grant**. You start the game with exactly the grant in coins. Coins from another game do not carry over. Missions 1 to 16 have no grant, so they start with 0 coins. From mission 17 on, the grant is set in `data.js`, for example 50 coins in missions 17, 29 and 30. Restart gives you the grant again.
 
 **Stars** rate a cleared mission. You get one star for a win. You get a second star if you win within the mission's turn bonus. You get a third star if you lose no more than the mission's piece bonus. The stars you keep are the best from the games in the series.
 
-On a win, you get:
+**Score** is the total you keep across games. It is shown in the map header. It buys nothing. Each game you win adds to it:
 
-- your coins from captures and land,
+- the coins you earned in that game, from captures, land and income,
 - the mission award, which is `40 + 3 × the mission number`,
 - 15 coins if you won within the turn bonus,
 - 15 coins if you lost no more than the piece bonus,
 - 30 coins if you cleared the mission.
 
-Coins from a lost game are not kept. Armory purchases from a lost game are not kept either.
+Spending coins does not reduce the score. A lost game adds nothing. The result screen shows the rows and the new **Score** total.
 
 ## Regions
 
@@ -636,9 +669,9 @@ Each computer army plans against the others as one opponent. `view` merges the a
 
 ## Saving progress
 
-Progress saves in your browser's `localStorage`, under the key `chessrisk.superpower.v2`. The save holds your username, country, avatar, coins, powers, Sidestep Orders, stars and the series score for each mission. If you made a custom country, the save also holds its name and flag. Powers and Sidestep Orders are saved when you win a game. A save belongs to one browser and one address. `http://localhost:8765` and `http://localhost:8766` have separate saves.
+Progress saves in your browser's `localStorage`, under the key `chessrisk.superpower.v2`. The save holds your username, country, avatar, score, Sidestep Orders, stars, the series score for each mission and your sound settings. If you made a custom country, the save also holds its name and flag. Coins and powers are not saved. The score and Sidestep Orders change only when you win a game. The save is written after every game, win or loss. The board view and camera angle are kept in two more keys, `chesqwest.boardView` and `chesqwest.boardCam`. A save belongs to one browser and one address. `http://localhost:8765` and `http://localhost:8766` have separate saves.
 
-**Reset progress** clears stars, coins, powers, Sidestep Orders and series scores. It keeps your username, country, avatar and sound setting. The button is on the Settings sheet. See Settings.
+**Reset progress** clears stars, score, Sidestep Orders and series scores. It keeps your username, country, avatar and sound settings. The button is on the Settings sheet. See Settings.
 
 ### Migration from v1
 
@@ -650,6 +683,14 @@ The v1 save had 12 missions in six tiers of two. The migration uses only the fir
 - If only the first mission of a tier was cleared, the first three missions of the new confrontation get that star rating.
 
 The v1 tiers 5 and 6 are not migrated. Series scores are not migrated.
+
+### Older v2 saves with coins and powers
+
+Before the coin rework, a save kept your coins and stocked powers between missions. On the first load after the update, the game does this once:
+
+- Each stocked power converts to score, at the power's current price. A stocked Blitz adds 60 and a stocked Annex adds 60, even if you paid less for it. The stock is then removed.
+- The coin balance you carried over stays in the save as your score. It is not spendable.
+- The game writes the save at once.
 
 ## Motion
 
@@ -663,7 +704,7 @@ On a win:
 
 - The title slams in, with a light sweep across it.
 - Up to three stars appear one after another. Each star has a ring that pulses once.
-- The reward rows arrive one after another. The coin amounts count up to their final values. The coin total counts from your old total to your new one.
+- The reward rows arrive one after another. The amounts count up to their final values. The **Score** row counts from your old score to your new one.
 - A boss win adds a glow behind the title. Clearing the last mission uses a gold glow and a gold title.
 - Sparks fall across the sheet in your army colour and the colours of your flag. There are 36 sparks, or 60 for a boss or final win. The spark layer is removed when its animation ends.
 - The primary button glows. The sparks and the glow do not block the button. You can click it while they play.
@@ -679,7 +720,7 @@ On a loss, the sheet fades in. It shows no sparks, no count-up and no reward row
 ### Armory
 
 - When the Armory opens, its cards arrive one after another. A locked card shows a lock icon.
-- Buying a power highlights its card with a glow. The **Owned n/3** text and your coin count pop.
+- Buying a power highlights its card with a glow. The **Owned** text (for example `Owned 1/3`, or `0/2` for Blitz) and your coin count pop.
 - Tapping a locked card shakes its lock icon. The tap buys nothing.
 - Sidestep Orders is the last card. It follows the same arrival and purchase motion.
 
@@ -747,12 +788,16 @@ The tests load `superpower/engine.js` and `superpower/data.js`. They check:
   - a violet move claims free land, and an ally walking over your land does not take it,
   - the armies in the data are on the board, and extra armies own land and have no pawns,
   - a computer-against-computer game finishes on every level from 85 to 100.
+- **Turn one.** No campaign level lets side 1 win on its first turn, with any power it sells, any move, or a Blitz. Level 64 is the exception. Its only first-turn win is a two-move Blitz, which the tip teaches. This check applies each power and Blitz only to ask whether a win is possible on turn one. It does not check how the powers work.
+- **Two-player boards.** Each board in `DUELS` must be a two-player board with no waves, no enemy powers and no steps. It must have no fog, hold, survive, escort or extra army. It must give each player at least 50 coins, and it must have a name, a sub-title, a goal and news. Its layout must be symmetric for both sides. Neither player may have a first-turn win. Building and playing the boards must not change the campaign missions they copy.
+- **Closing a round.** `closeDuel` ends a two-player game at once when a King is captured, and it leaves the turn count where it is. The turn before the limit is still played. At the limit, more land wins for that player. Equal land is a draw, not a win for the computer.
+- **Hint.** `hintMove` gives a legal move on every mission from the start. It takes a capture or a land win that is on the board. It does not choose a position that has come up many times. It leaves the real board unchanged. The `goalMap`, `goalScore` and `stepsFrom` helpers are checked too.
 
-The Phase 5 block has five `CONTROL` lines. The full run of the test file printed `1960 of 1960 checks passed` in the last run.
+The Phase 5 block has five `CONTROL` lines. The full run of the test file has 2164 checks. A full pass prints `2164 of 2164 checks passed`.
 
 Each objective check has a negative control. A `CONTROL` line passes when the check rejects a wrong value.
 
-They do not check fog, regions, Fortify, Evolve, Blitz, Annex, Sidestep Orders or the Artillery move rules. Fleet shots are checked only in the level 43 walkthrough. The fog rules for Jets are not checked. `levels.test.js` does not load `ui.js`. So the turn loop, the land meter, the colours, the mini board, an ally's sight in the fog, and Hint are not tested by it. The UI tests below load `ui.js`, but they do not test Hint or fog.
+They do not check fog, regions, Fortify, Evolve, Blitz, Annex, Sidestep Orders or the Artillery move rules. Fleet shots are checked only in the level 43 walkthrough. The fog rules for Jets are not checked. `levels.test.js` does not load `ui.js`. So the turn loop, the land meter, the colours, the mini board and an ally's sight in the fog are not tested by it. The Hint's move choice is tested. The Hint button is not. The UI tests below load `ui.js`, but they do not test Hint or fog.
 
 Each check prints one line, starting `PASS` or `FAIL`. A failed check prints the reason after `<-`. The last line gives the count, for example `N of M checks passed`. If a check fails, the last line also says how many failed. The process exits with code 1 if any check fails.
 
@@ -834,7 +879,7 @@ The run starts a local server for `superpower/` on a free port. It starts the br
 
 The run checks the motion twice. The first pass uses normal motion. The second pass emulates `prefers-reduced-motion: reduce`.
 
-The test hook `window.CR.resultDelay` overrides the result delay in milliseconds. Use `null` for the default or `0` to show the scorecard immediately. The tests in `superpower/tests/battle.test.js` cover the default delay, soundtrack, Evolve rules and View controls. Run them from the parent folder with `node superpower/tests/battle.test.js`. Set `JSDOM` to the path of a jsdom module if it is installed outside the project.
+The test hook `window.CR.resultDelay` overrides the result delay in milliseconds. Use `null` for the default or `0` to show the scorecard immediately. The tests in `tests/battle.test.js` cover the default delay, soundtrack, Evolve rules and View controls. Run them from the `ChessRisk` folder with `node tests/battle.test.js`. The repo has no `package.json`. The file loads the `jsdom` package, unless you set `JSDOM` to the path of a jsdom module.
 
 Each check prints one line that starts with `PASS` or `FAIL`. The last line gives the count, for example `N of M browser UI checks passed`. The process exits with code 1 when a check fails. Some checks end in `negative control`. Each one passes when the test rejects a wrong state, such as a disabled button that must not fire. If a negative control fails, the matching check can no longer tell the two states apart.
 
@@ -847,13 +892,13 @@ The file also has a `JSDOM` option. Set `JSDOM` to the path of a jsdom package t
 - `index.html`: the page. It loads `engine.js`, `data.js`, `music.js`, `lib/three.min.js`, `pieces3d.js`, then `ui.js`. The 3D board uses Three.js. `pieces3d.js` sets `window.CQ3D`, and `ui.js` uses it when it is there. `CQ3D.setFlag` gives it the flag texture for your pieces.
 - `music.js`: the soundtrack player. It plays cues cut from one Mozart track, "One King Standing". Cues: `title` (home, from the first note), `map`, `build` (mission start), `battle` (quiet, low-pass, no voice, loops under the game), `lift` (next mission), `win`, `lose`. `ui.js` calls `MUSIC.play(name)`. The sound switch also mutes the music. Browsers need one tap before sound can start.
 - `audio/`: `cq-a.mp3` is the track from 0 to 95 s. `cq-b.mp3` is the track from 149 to 208 s. The cue times in `music.js` are seconds inside these files. The full track is `../soundtrack/00-main.mp3`. To change a cue, edit its times in `CUES`.
-- `engine.js`: rules, territory, income, ports, ice, Jets, clouds, radar towers, teams and extra armies, win checks and the computer's search. It has no DOM code.
-- `data.js`: the 100 missions, all built, the powers, and the tutorial steps.
-- `ui.js`: screens, the country editor, the mission map, the board, turns, the Armory, fog, coach marks, results, the motion, and the save.
+- `engine.js`: rules, territory, income, ports, ice, Jets, clouds, radar towers, teams and extra armies, win checks, the computer's search, the Hint's move choice (`hintMove`) and the end of a two-player round (`closeDuel`). It has no DOM code.
+- `data.js`: the 100 missions, all built, the powers, the tutorial steps, and the four two-player boards (`DUELS`).
+- `ui.js`: screens, the country editor, the mission map, the board, turns, the Armory, fog, coach marks, results, two-player games, the motion, and the save.
 - `style.css`: the styles. The sky theme is `.th-sky` in the palette section. The cloud and tower markers are at the end of the file. The violet, orange and teal styles are just above the mission map styles, which are the last section, from `Mission map: the journey` to the end of the file.
 - `img/map/`: the 15 theatre backdrops for the mission map, `act01.webp` to `act15.webp`. See The mission map.
 - `../art/map/`: the art brief (`BRIEF.md`) and the source PNGs. This folder is not served. It sits outside the web root.
-- `sw.js`: the service worker. `ui.js` registers it. Its cache name is `cq-v24`, in the constant `V`. It precaches the game files, `pieces3d.js`, `lib/three.min.js`, the 15 images in `img/map/`, the two audio files, the manifest, the two home-screen icons and the four files in `img/ui/`. Audio is cache first. Other requests are network first, with the cache as the offline fallback. Bump `V` when a file changes.
+- `sw.js`: the service worker. `ui.js` registers it. Its cache name is `cq-v29`, in the constant `V`. It precaches the game files, `pieces3d.js`, `lib/three.min.js`, the 15 images in `img/map/`, the two audio files, the manifest, the two home-screen icons and the four files in `img/ui/`. Audio is cache first. Other requests are network first, with the cache as the offline fallback. Bump `V` when a file changes.
 - `img/ui/`: the art for the home screen and the menus. `home-key-art.webp` is the home background. `logo.webp` and `logo.svg` are the home logo. `menu-icons.webp` is a sprite sheet for the icons on the pause menu, the home icon bar and the Settings sheet.
 - `manifest.webmanifest` and the icon files: home screen install.
 - `bg/`: one background image per theme name in `data.js` (meadow, desert, forest, alpine, steppe, world, sky).
@@ -957,7 +1002,7 @@ Each mission is one call to `mk(n, { ... })` in `data.js`. These fields matter m
 | `dbl` | Pawns may step two squares from their starting row. | No | Off |
 | `waves` | `{ every, n, t }`. Enemy pawns (or type `t`) appear on the back row. | No | None |
 | `powers` | Powers this mission sells. Keys from `POWERS`. | No | None |
-| `grant` | Coins you start with, if you have fewer. | No | 0 |
+| `grant` | Coins you start the game with. It replaces any coins you had, because coins do not carry over. | No | 0 |
 | `enemyPowers` | The enemy spends coins on Airstrike and Reinforce. | No | Off |
 | `ewallet` | Enemy coins at the start. | No | 0 |
 | `ai` | `{ d, noise }`. `d` is search depth, 1 to 3. Lower `noise` is a sharper enemy. | No | Set from the confrontation and slot |
@@ -966,7 +1011,7 @@ Each mission is one call to `mk(n, { ... })` in `data.js`. These fields matter m
 | `bo` | Games in a series. 1 or 3. | No | 3 for a boss, 1 otherwise |
 | `chips` | Set by `mk` in `data.js`. The current UI does not read it, and the mission map does not show it. | No | First four `news` titles |
 
-Power costs and unlock missions are in `POWERS` in `data.js`. The enemy's difficulty by confrontation and slot is set by `AI_BASE` and `AI_SLOT` in `data.js`. The number of missions is `TOTAL_LEVELS` in `data.js`. The Armory limit (50 coins) and the Sidestep Orders cost (30 coins) are set in `ui.js`.
+Power costs and unlock missions are in `POWERS` in `data.js`. Each power has `cost`, `at` (the mission where it unlocks) and optionally `max`, the most of it you can buy in one game. Blitz has `max: 2`. Powers without `max` have a stock limit of 3. The two-player boards are in `DUELS`, at the end of `data.js`. The enemy's difficulty by confrontation and slot is set by `AI_BASE` and `AI_SLOT` in `data.js`. The number of missions is `TOTAL_LEVELS` in `data.js`. The Armory limit (50 coins) and the Sidestep Orders cost (30 coins) are set in `ui.js`.
 
 ## Developer notes
 
@@ -1000,6 +1045,33 @@ The test file checks the new rules described under Tests above. It loads `superp
 
 Run `node tests/levels.test.js --sim`, with `GAMES` and `FROM` set as shown under Simulation. The sim uses the same `closeRound` as the game, so waves and ice behave as they do in play.
 
+### Add or change a two-player board
+
+The boards are the `DUELS` array at the end of `superpower/data.js`. Each board is one call to `duel(n, { ... })`. The first argument, `n`, is the campaign mission to copy. `duel` copies every field of that mission. It then sets `pvp: true`, `bo: 1`, `steps: []`, `waves: null` and `enemyPowers: false`. The fields you give come last, so they win.
+
+The four boards copy missions 10, 17, 23 and 33. This is the Quick clash entry, copied from `data.js`. It sits inside the `DUELS` array:
+
+```
+duel(10, {
+  name: 'Quick clash', sub: '5 by 5, up to 16 turns', maxRounds: 16, grant: 50, powers: ['reinforce', 'fortify'],
+  goal: 'Capture the other King. If the turns run out, more land wins.',
+  news: [{ k: 'k', t: 'Win', d: 'Capture the other King.' }, { k: 'city', t: 'Cities', d: 'Each city pays 2 coins every turn.' }, { k: 'armory', t: 'Armory', d: 'Reinforce and Fortify are on sale. You both start with 50 coins.' }]
+}),
+```
+
+Set these fields:
+
+- `name` and `sub`: the title and sub-title in the Two players list.
+- `maxRounds`: the turn limit. One round is one move by each player.
+- `grant`: the starting coins for each player. Keep it at 50 or more. The tests require it.
+- `powers`: the powers on sale. Use keys from `POWERS` in `data.js`: `reinforce`, `fortify`, `airstrike`, `mobilize` (shown as Evolve), `blitz` and `annex`.
+- `goal`: the goal text.
+- `news`: at least one `{ k, t, d }` entry. The tests require it.
+
+Every other field comes from the copied mission. For example, `duel(33, ...)` keeps mission 33's regions and its 60% land goal. Editing mission 33 also changes Full war. The board is built from the mission when `data.js` loads.
+
+Run the tests from the project folder with `node tests/levels.test.js`. The per-board checks run for every entry in `DUELS`. The check that the copied missions are unchanged lists its four source missions by hand, in `tests/levels.test.js`, on the line that sets `src`. Update that line too when you add a board from another mission.
+
 ### Known issues
 
 - **The shortest King capture on level 64 is two flights, not three.** The test walkthrough uses three flights: (5,3) to (2,3), then (0,1), then the King at (0,2). Reading `gen()` in `engine.js`, a Jet at (2,0) can capture the King at (0,2) by flying over the pawn at (1,1). The Jet reaches (2,0) from (5,3) in one flight. The test control named "two flights are not enough" passes only because it uses the first two flights, which do not include the capture. This was read from the code, not run.
@@ -1021,8 +1093,13 @@ Run `node tests/levels.test.js --sim`, with `GAMES` and `FROM` set as shown unde
 - **A theatre band is dark and has no picture.** Its image file is missing, or the name is wrong. The file must be `superpower/img/map/actNN.webp`, with two digits. See The mission map.
 - **The mission map does not open after you edit `data.js`.** A mission with a missing `map`, or with no `news` list, stops `data.js` at load time. The browser console shows the error. The test run stops with the same error, so run `node tests/levels.test.js` to find the field.
 - **A violet, orange or teal piece does not move when you tap it.** You can select only your own pieces. The computer moves the other armies after your move. Teal is your ally in missions 93, 96, 97 and 99.
-- **Mission select (test)** is missing. It shows on the Settings sheet only when the username is `clifton` (any case, spaces trimmed). Any other name hides it. Unlock all sets every mission to at least one star. +200 coins and All powers x3 apply to the next battle you start. These buttons change your saved progress.
+- **Mission select (test)** is missing. It shows on the Settings sheet only when the username is `clifton` (any case, spaces trimmed). Any other name hides it. Unlock all sets every mission to at least one star. +200 coins and All powers x3 apply to the next mission you start, and they are not saved. Only Unlock all changes your saved progress.
 - **The custom country is gone after a reload.** The saved custom country failed the check on load. It needs a name and a valid flag, and a `#rrggbb` colour for each stripe and emblem. The game then uses United States. See Your country.
 - **No sparks or count-up on the result screen.** Your system asks for reduced motion. See Reduced motion.
 - **Restart or Home does nothing on the first tap.** Both need a second tap. The first tap changes the label to "Tap again to restart" or "Tap again to go home".
 - **I cannot find the 2D/3D button.** Tap **View** in the battle header and choose **2D** or **3D**. You can also switch with **Board view** in the pause menu.
+- **There is no Hint in a two-player game.** The Hint button is hidden. Hint works in missions only.
+- **The Two players score is gone.** The score is kept only while the page is open. Reloading the page clears it. Choosing a board from the Two players list also clears it.
+- **You start a mission with fewer coins than you had before.** This is by design. Each mission starts with its own grant, and coins do not carry over. Your score is kept. See Coins and stars.
+- **The Blitz button says Used up.** You have no Blitz left to buy in this game. Blitz is limited to 2 in each game.
+- **My score did not go up after a loss or a Restart.** A lost game adds nothing. Restart, Home and Mission map end the battle without a result. See Coins and stars and Pause menu.

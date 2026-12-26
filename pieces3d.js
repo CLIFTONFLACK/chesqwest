@@ -540,6 +540,9 @@
     const expand = Math.min(1, age / (reduced ? 260 : 950));
     const gold = 1 - (1 - expand) ** 3;
     auraMaterial.uniforms.intensity.value = gold;
+    /* Full-body gold pulse: it peaks a third of the way through the growth, then settles to a soft glow. */
+    const pulse = new Array(materials ? materials.length : 0).fill(0);
+    const pulseNow = .12 + (expand < 1 ? 1.1 * Math.sin(Math.PI * Math.min(1, expand * 1.5)) ** 2 : 0);
     for (const piece of pieces.values()) {
       const dying = piece.death !== -Infinity;
       const death = (now - piece.death) / 380;
@@ -553,7 +556,7 @@
       piece.group.scale.setScalar(cs);
       piece.group.rotation.set(0, 0, 0);
       piece.aura.visible = !!battleResult && piece.golden;
-      piece.aura.scale.setScalar(reduced ? .58 : .58 + gold * .42);
+      piece.aura.scale.setScalar(reduced ? .5 : .5 + gold * .3);
       if (battleResult && piece.burst && !dying) {
         const t = Math.min(1, age / 1600);
         if (reduced) {
@@ -574,7 +577,8 @@
         moving ||= dying;
         continue;
       }
-      let scale = pieceScale * (piece.golden && battleResult && !reduced ? 1 + gold : 1);
+      if (piece.golden && battleResult) pulse[piece.side] = reduced ? .25 : pulseNow;
+      let scale = pieceScale * (piece.golden && battleResult && !reduced ? 1 + .1 * gold + .18 * Math.sin(Math.PI * Math.min(1, expand * 1.5)) ** 2 * (expand < 1 ? 1 : 0) : 1);
       const spawn = (now - piece.spawn) / 500, flash = (now - piece.flash) / 700;
       if (!reduced) {
         if (spawn < 1) scale *= Math.max(0, 1 + 2.16 * (spawn - 1) ** 3 + 1.16 * (spawn - 1) ** 2);
@@ -591,6 +595,11 @@
         ? .076 + (bobbing ? .021 * Math.sin(now / 225) * Math.min(1, (5000 - bobAge) / 1000) : 0) : 0;
       moving ||= move < 1 || dying || (!reduced && (spawn < 1 || flash < 1)) || bobbing;
     }
+    materials?.forEach((material, side) => {
+      if (!material) return;
+      material.emissive.setRGB(1, .62, .08);
+      material.emissiveIntensity = pulse[side];
+    });
     return moving || !!battleResult && age < (reduced ? 300 : 1600);
   }
 
