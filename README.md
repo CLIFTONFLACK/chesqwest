@@ -99,7 +99,15 @@ Tap a mission badge on the map, or a mission film, to open its briefing. The bri
 
 The first time you open a mission after the page loads, a short face-off plays over the briefing. Your country and the enemy country crash together, and a voice says, for example, "The United States will face China!" If the mission has allies or extra armies, a second line tells you so. Each part of the picture appears when its word is spoken. Tap anywhere on the face-off to skip it. Later opens of the same mission go straight to the example.
 
-The voice is the device's own speech. Nothing is downloaded. The game picks an English voice on the device, and it prefers local voices. A custom country name is spoken only by a voice on the device. If the device has no voice, or sound is muted, the face-off runs on a timer with no speech. The music drops in volume while the face-off plays.
+The voice is a set of 25 recorded clips in `superpower/audio/voice/`. Each country has two. `me-` and the lower-case country code say your country's name. `foe-` and the code say the enemy's name. `will-face.mp3` says "will face". The four `other-` clips cover allies and extra armies. The game tries three sources, in this order:
+
+- **Clips.** The game plays them when every clip is ready within 1.5 seconds, the browser allows sound, and your country is a built-in one.
+- **Device voice.** It takes over when the clips are late, fail to load or decode, or the browser has not allowed sound. It picks an English voice on the device, and it prefers local voices.
+- **Timer.** It runs when the device has no voice. The face-off then has no speech.
+
+A custom country has no clip. It always uses the device voice, and a custom country name is spoken only by a voice on the device. Muted is silent. When sound is muted, the face-off plays no clip and no device voice. It runs on a timer. The music drops in volume while the face-off plays.
+
+The clips are AI-generated speech. They were made once with a text-to-speech service. The game never calls that service and holds no key. The script that made the clips is not in this repository.
 
 ### Example
 
@@ -339,7 +347,7 @@ The films draw about 30 times a second. They draw only while their band is on sc
 2. Generate a new image from that entry. Make it a portrait PNG, 1024 by 1536 pixels. Keep the middle of the image quiet. The badges and the route sit there.
 3. Save the new PNG as `art/map/actNN.png`. Keep the old file if you want to go back.
 4. Convert the PNG to WebP at 768 by 1152 pixels. Save it as `superpower/img/map/actNN.webp`, and replace the old file. Check that the file is 768 by 1152 pixels.
-5. Bump the cache version in `superpower/sw.js`. The `V` constant is `cq-v32` now. Change it to a new value, such as `cq-v33`. The file comment says to bump `V` when a file changes.
+5. Bump the cache version in `superpower/sw.js`. The `V` constant is `cq-v33` now. Change it to a new value, such as `cq-v34`. The file comment says to bump `V` when a file changes.
 6. Open `http://localhost:8765/superpower/` and check the band. Check it in both the cleared and locked states.
 
 ### Add a theatre
@@ -1030,13 +1038,14 @@ The file also has a `JSDOM` option. Set `JSDOM` to the path of a jsdom package t
 - `brief.js`: the mission briefing page and the face-off. It calls `openBriefing()` and `stopBrief()`, and `demo.js` for the example.
 - `music.js`: the soundtrack player. It plays the cues in the Soundtrack section. `ui.js` calls `MUSIC.play(name)`, `MUSIC.mood(name)` and `MUSIC.sync()`. The sound switch on the home screen also mutes the music. Browsers need one tap before sound can start.
 - `audio/`: `cq-a.mp3`, `cq-b.mp3` and `cq-c.mp3`. They are the three parts of the track, and their times are listed in the Soundtrack section. The full track is `../soundtrack/00-main.mp3`. To change a cue, edit its parts in `CUES` in `music.js`.
+- `audio/voice/`: the 25 MP3 clips of the face-off announcer. See Face-off. To add a country, see Add a country under Developer notes.
 - `engine.js`: rules, territory, income, ports, ice, Jets, clouds, radar towers, teams and extra armies, win checks, the computer's search, the Hint's move choice (`hintMove`) and the end of a two-player round (`closeDuel`). It has no DOM code.
 - `data.js`: the 100 missions, all built, the powers, the tutorial steps, and the four two-player boards (`DUELS`).
 - `ui.js`: screens, the country editor, the mission map, the board, turns, the Armory, fog, coach marks, results, two-player games, the motion, and the save.
 - `style.css`: the styles. The sky theme is `.th-sky` in the palette section. The cloud and tower markers are at the end of the file. The violet, orange and teal styles are just above the mission map styles, which are the last section, from `Mission map: the journey` to the end of the file.
 - `img/map/`: the 15 theatre backdrops for the mission map, `act01.webp` to `act15.webp`. See The mission map.
 - `../art/map/`: the art brief (`BRIEF.md`) and the source PNGs. This folder is not served. It sits outside the web root.
-- `sw.js`: the service worker. `ui.js` registers it. Its cache name is `cq-v32`, in the constant `V`. It precaches the game files, including `motion.js`, `story.js`, `demo.js`, `brief.js`, `pieces3d.js`, `lib/three.min.js`, the 15 images in `img/map/`, the three audio files, the manifest, the two home-screen icons and the four files in `img/ui/`. Audio is cache first. Other requests are network first, with the cache as the offline fallback. Bump `V` when a file changes.
+- `sw.js`: the service worker. `ui.js` registers it. Its cache name is `cq-v33`, in the constant `V`. It precaches the game files, including `motion.js`, `story.js`, `demo.js`, `brief.js`, `pieces3d.js`, `lib/three.min.js`, the 15 images in `img/map/`, the three audio files, the 25 voice clips in `audio/voice/`, the manifest, the two home-screen icons and the four files in `img/ui/`. Audio is cache first. Other requests are network first, with the cache as the offline fallback. Bump `V` when a file changes.
 - `img/ui/`: the art for the home screen and the menus. `home-key-art.webp` is the home background. `logo.webp` and `logo.svg` are the home logo. `menu-icons.webp` is a sprite sheet for the icons on the pause menu, the home icon bar and the Settings sheet.
 - `manifest.webmanifest` and the icon files: home screen install. The manifest links `icon-192.png?v=2` and `icon-512.png?v=2`. `index.html` links `apple-touch-icon.png?v=2`. The browser tab icon is an inline SVG in `index.html`: a red disc with a dark piece. Change the `?v=` number when you change an icon file, so browsers load the new copy.
 - `bg/`: one background image per theme name in `data.js` (meadow, desert, forest, alpine, steppe, world, sky).
@@ -1231,6 +1240,27 @@ Every other field comes from the copied mission. For example, `duel(33, ...)` ke
 
 Run the tests from the project folder with `node tests/levels.test.js`. The per-board checks run for every entry in `DUELS`. The check that the copied missions are unchanged lists its four source missions by hand, in `tests/levels.test.js`, on the line that sets `src`. Update that line too when you add a board from another mission.
 
+### Add a country
+
+A country needs a flag, a pair of piece colours and two voice clips. The country list lives in several places, so change each one below.
+
+1. Open `superpower/ui.js`. Add an entry to `COUNTRIES`. Fill in each field the other entries have: `code`, `name`, `c`, `rgb` and `kit`. `kit` holds two different `#rrggbb` colours. The Your country step reads `COUNTRIES`, so the new flag appears there.
+2. In the same file, add a branch for the new code to `flagSVG`. Each preset has its own branch.
+3. Make two clips, `me-<code>.mp3` for your country and `foe-<code>.mp3` for the enemy. Use the lower-case code, for example `me-kr.mp3`. Put both in `superpower/audio/voice/`. Each clip must say the name that `spokenName` in `superpower/brief.js` returns. That is the `name` field, unless `LONG_NAMES` in `brief.js` has an entry for the code, as it does for the United States and the United Kingdom.
+4. In `superpower/sw.js`, add the lower-case code to the country list in the line that starts `['me', 'foe'].forEach`.
+5. Bump `V` in `superpower/sw.js`.
+6. In `tests/battle.test.js`, change the count in the test named `each of the 10 countries has two different valid kit colours`. Change both the name and the `COUNTRIES.length` check. Add `me-<code>` and `foe-<code>` to the `clipNames` list.
+7. Run the tests from the `ChessRisk` folder, with `node tests/battle.test.js`. Three tests check the clips:
+   - `every clip name the face-off can ask for is one of the 25 clip files`. Its title still says 25 after you add a country. Change the title too.
+   - `audio/voice holds exactly the clip files the face-off can ask for`. It fails when a file is missing or an extra file is in the folder.
+   - `the service worker caches every clip file and no other voice file`. It fails when `sw.js` does not list a clip.
+
+### Change a voice clip
+
+1. Replace the MP3 in `superpower/audio/voice/`. Keep the same file name. A new name needs the steps under Add a country.
+2. Bump `V` in `superpower/sw.js`. Audio is cache first, so a browser that has the old clip keeps it until `V` changes.
+3. Run `node tests/battle.test.js` from the `ChessRisk` folder. The file list tests still pass, because the name did not change.
+
 ### Known issues
 
 - **The shortest King capture on level 64 is two flights, not three.** The test walkthrough uses three flights: (5,3) to (2,3), then (0,1), then the King at (0,2). Reading `gen()` in `engine.js`, a Jet at (2,0) can capture the King at (0,2) by flying over the pawn at (1,1). The Jet reaches (2,0) from (5,3) in one flight. The test control named "two flights are not enough" passes only because it uses the first two flights, which do not include the capture. This was read from the code, not run.
@@ -1239,7 +1269,9 @@ Run the tests from the project folder with `node tests/levels.test.js`. The per-
 
 - **The mission films on the map and the example in the briefing do not move.** Your system asks for reduced motion. Each film and each example part shows one still frame. See Reduced motion.
 - **The briefing shows text only, with no example and no step buttons.** The mission has no example (see Briefing examples), or the browser cannot draw on a canvas.
-- **The face-off has no voice.** The device has no English voice, sound is muted, or the browser has not loaded its voices yet. The flags still run on a timer. A custom country name is spoken only by a voice on the device.
+- **The face-off uses the device voice, not the recorded clips.** The clips did not load within 1.5 seconds, a clip failed to load, or the browser has not allowed sound yet. A custom country always uses the device voice. See Face-off.
+- **The face-off has no speech.** Sound is muted, or the device has no English voice. The flags still run on a timer.
+- **A changed clip does not play for a returning visitor.** Audio is cache first. Bump `V` in `superpower/sw.js`. See Change a voice clip under Developer notes.
 - **The service worker does not register.** Open the game through the server, not from a file on disk. `ui.js` skips the service worker on `file:`.
 - **The toast says "Drag the map sideways to see all of it."** The board is wider than the space around it. Drag the board sideways.
 - **A red ring on a square with no piece.** A hidden enemy piece is there. One of your pieces can capture it. See Fog of war.

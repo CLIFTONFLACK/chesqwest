@@ -18,8 +18,36 @@ function othersLine(L) {
   return parts.join(' ');
 }
 
+/* ---------- the recorded announcer ----------
+   One short file for each part of the sentence, in audio/voice. They play through the sound effects context of ui.js.
+   A country that the player made has no file: then the device voice below speaks. */
+const OTHER_CLIPS = { 'An ally fights on your side.': 'other-ally', 'Another army joins the enemy.': 'other-joins', 'Another army wants the same land.': 'other-rival', 'Two more armies want the same land.': 'other-rivals' };
+const CLIPS = {
+  bufs: {}, srcs: [],
+  names(me, foe, tail) { return ['me-' + me.code.toLowerCase(), 'will-face', 'foe-' + foe.code.toLowerCase()].concat(Object.keys(OTHER_CLIPS).filter(t => tail.includes(t)).map(t => OTHER_CLIPS[t])); },
+  can(me) { return !P.muted && me.code !== 'CUSTOM' && !!(window.AudioContext || window.webkitAudioContext) && !!window.fetch; },
+  load(name) {
+    return this.bufs[name] || (this.bufs[name] = fetch('audio/voice/' + name + '.mp3').then(r => { if (!r.ok) throw new Error('voice ' + r.status); return r.arrayBuffer(); })
+      .then(data => new Promise((ok, no) => AC.decodeAudioData(data, ok, no)))
+      .catch(e => { delete this.bufs[name]; throw e; }));
+  },
+  /* play the parts one after the other. Returns the start of each part and the end, in milliseconds. */
+  play(list) {
+    const t0 = AC.currentTime + .06, starts = [];
+    let t = 0;
+    this.stop();
+    for (const buffer of list) {
+      const s = AC.createBufferSource();
+      s.buffer = buffer; s.connect(AC.destination); s.start(t0 + t);
+      this.srcs.push(s); starts.push(60 + t * 1000); t += buffer.duration;
+    }
+    return { starts, end: 60 + t * 1000 };
+  },
+  stop() { this.srcs.splice(0).forEach(s => { try { s.stop(); } catch (e) { /* already stopped */ } }); }
+};
+
 /* ---------- the voice ----------
-   The device's own speech, so there is nothing to download. A voice that needs the internet is the last choice,
+   The device's own speech, for a country that the player made and for when the clips cannot play. A voice that needs the internet is the last choice,
    and it never gets a country name that the player typed. */
 const VOICE = {
   run: 0,                                                      /* goes up at each stop: some browsers still send events for words that were cancelled */
@@ -44,7 +72,7 @@ const VOICE = {
     });
     return true;
   },
-  stop() { this.run++; if (this.api) this.api.cancel(); }
+  stop() { this.run++; CLIPS.stop(); if (this.api) this.api.cancel(); }
 };
 /* browsers load the list of voices late: ask for it once at the start */
 if (VOICE.api) VOICE.api.getVoices();
@@ -72,20 +100,37 @@ function playFaceOff(L, then) {
       if (at === 3) box.classList.add('d');
     }
   };
-  const end = () => { if (over) return; over = true; faceDone = null; clearFace(); then(); };
+  const end = () => { if (over) return; over = true; faceDone = null; CLIPS.stop(); clearFace(); then(); };   /* a phone call can leave clips that would play later */
   faceDone = end;
   const clock = () => { if (over) return; [120, 900, 1500, 2200].forEach((ms, k) => later(() => reveal(k), ms)); later(end, tail ? 5000 : 3700); };
   MUSIC?.duck?.(true);
   const lines = [capital(spokenName(me)), 'will face', spokenName(foe) + '!'].concat(tail || []);
-  let started = false;
-  const spoken = VOICE.say(lines, me.code === 'CUSTOM', k => { started = true; reveal(k); if (k === 2) later(() => reveal(3), 700); }, () => later(end, 700));
-  if (!spoken) clock();
-  else {
-    /* some browsers accept the words and then say nothing, or stop half way */
-    later(() => { if (!started) { VOICE.stop(); clock(); } }, 1200);
-    later(() => reveal(3), 6500);
-    later(end, 10000);
-  }
+  const speakDevice = () => {
+    let started = false;
+    const spoken = VOICE.say(lines, me.code === 'CUSTOM', k => { started = true; reveal(k); if (k === 2) later(() => reveal(3), 700); }, () => later(end, 700));
+    if (!spoken) clock();
+    else {
+      /* some browsers accept the words and then say nothing, or stop half way */
+      later(() => { if (!started) { VOICE.stop(); clock(); } }, 1200);
+      later(() => reveal(3), 6500);
+      later(end, 10000);
+    }
+  };
+  if (!CLIPS.can(me)) { speakDevice(); return; }
+  /* the recorded voice, when its files are ready in time and sound is allowed */
+  let chosen = false;
+  const choose = f => { if (!chosen && !over && faceDone === end) { chosen = true; f(); } };
+  later(() => choose(speakDevice), 1500);
+  const awake = wakeSound();
+  Promise.all(CLIPS.names(me, foe, tail).map(n => CLIPS.load(n))).then(list => awake.then(() => list)).then(list => choose(() => {
+    if (AC.state !== 'running') { speakDevice(); return; }
+    let times;
+    try { times = CLIPS.play(list); } catch (e) { CLIPS.stop(); speakDevice(); return; }
+    const { starts, end: stop } = times;
+    starts.slice(0, 3).forEach((ms, k) => later(() => reveal(k), ms));
+    later(() => reveal(3), starts[3] || starts[2] + 700);
+    later(end, stop + 350);
+  })).catch(() => choose(speakDevice));
 }
 function clearFace() {
   faceTimers.forEach(clearTimeout); faceTimers = [];

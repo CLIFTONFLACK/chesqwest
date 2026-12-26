@@ -307,6 +307,7 @@ const SFX = {
   /* power-up: swelling energy riser into a flare */
   power: () => { sweep(180, 900, .38, 'sawtooth', .05, 0, 10); noise(.38, 400, 5000, .07, 0, 'bandpass', 1.2); sweep(900, 1800, .35, 'sine', .06, .34); sweep(90, 45, .5, 'sine', .14, .34); }
 };
+function wakeSound() { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); return AC.state === 'running' ? Promise.resolve() : Promise.resolve(AC.resume()).catch(() => {}); }
 function sfx(k) {
   if (P.muted) return;
   try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); SFX[k](); } catch (e) { /* audio blocked */ }
