@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  const sideVars = [null, '--me', '--foe', null, '--c4', '--c5'];
+  const sideVars = [null, '--me-a', '--foe-a', '--c3', '--c4', '--c5'];
   const pieces = new Map(), seen = new WeakSet();
   const contextOptions = { alpha: true, antialias: true, premultipliedAlpha: true };
   const pieceScale = 1.27;
@@ -11,15 +11,14 @@
   let ringMaterial, glowMaterial, cssMatrix, clipMatrix, eye, point, lean;
   let auraGeometry, auraMaterial, battleResult;
   let shadowGeometry, shadowMaterial, dust, shotFrom = null;
-  let flagSource = '', flagImage;
-  const flagMap = { value: null }, hasFlag = { value: false };
+  const skins = [];
   let lost = false, errors = 0, contextFailures = 0, permanent = false, badgeLayer = null, retryTimer = 0;
   let enabled = false, failed = false, frameId = 0, cameraDirty = true, stateDirty = true, animating = false;
   let width = 0, height = 0, boardWidth = 0, boardHeight = 0, cs = 0, dpr = 0, transform = '';
 
   function sculpt(type) {
     const parts = [];
-    /* trim = 1 paints the part gold, whatever the army or flag colour is */
+    /* trim = 1 paints the part in the army's first colour, not in the body colour */
     const add = (geometry, shade = 1, trim = 0) => parts.push({ geometry, shade, trim });
     const box = (w, l, h, x, y, z, shade = 1, trim = 0) => add(new T.BoxGeometry(w, l, h).translate(x, y, z), shade, trim);
     const ball = (r, x, y, z, shade = 1, trim = 0) => add(new T.SphereGeometry(r, 28, 18).translate(x, y, z), shade, trim);
@@ -248,22 +247,8 @@
     merged.setIndex(new T.BufferAttribute(index, 1));
     merged.computeBoundingBox();
     merged.computeBoundingSphere();
-    // Project across the front of tall pieces and the top of vehicles, excluding the plinth.
-    const top = type === 0 || type >= 7;
-    const abovePlinth = top ? .12 : .19;
-    let left = Infinity, right = -Infinity, low = Infinity, high = -Infinity;
-    for (let i = 0; i < positions.length; i += 3) {
-      if (positions[i + 2] < abovePlinth) continue;
-      const x = positions[i], v = positions[i + (top ? 1 : 2)];
-      left = Math.min(left, x); right = Math.max(right, x);
-      low = Math.min(low, v); high = Math.max(high, v);
-    }
-    const uv = new Float32Array(2 * vertices);
-    for (let i = 0; i < vertices; i++) {
-      uv[2 * i] = (positions[3 * i] - left) / (right - left);
-      uv[2 * i + 1] = (positions[3 * i + (top ? 1 : 2)] - low) / (high - low);
-    }
-    merged.setAttribute('cqFlagUv', new T.BufferAttribute(uv, 2));
+    /* 1 = a vehicle, 0 = a chess piece: the two get their colours in different places */
+    merged.setAttribute('cqCraft', new T.BufferAttribute(new Float32Array(vertices).fill(type === 0 || type >= 7 ? 1 : 0), 1));
     return merged;
   }
 
@@ -306,8 +291,7 @@
     key.position.set(-3, 4, 7);
     scene.add(key, new T.HemisphereLight(0xe5efff, 0x8e8a94, .6), new T.AmbientLight(0xffffff, .16));
     models = Array.from({ length: 10 }, (_, type) => sculpt(type));
-    materials = sideVars.map((_, side) => side === 0 ? null : makeMaterial(side === 1));
-    loadFlag();
+    materials = sideVars.map((_, side) => side === 0 ? null : makeMaterial(side));
     shieldGeometry = new T.SphereGeometry(1, 36, 22);
     shieldMaterial = new T.MeshBasicMaterial({ color: 0x55bfff, opacity: .21, transparent: true, depthWrite: false });
     ringGeometry = new T.RingGeometry(.374, .398, 56);
@@ -343,76 +327,50 @@
     return true;
   }
 
-  function clearFlagTexture() {
-    flagImage = null;
-    flagMap.value?.dispose();
-    flagMap.value = null;
-    hasFlag.value = false;
-  }
-
-  function loadFlag() {
-    clearFlagTexture();
-    if (!flagSource) return;
-    try {
-      const image = new Image();
-      flagImage = image;
-      image.onload = () => {
-        if (flagImage !== image) return;
-        flagImage = null;
-        try {
-          const surface = document.createElement('canvas');
-          surface.width = surface.height = 128;
-          surface.getContext('2d').drawImage(image, 0, 0, surface.width, surface.height);
-          flagMap.value = new T.CanvasTexture(surface);
-          hasFlag.value = true;
-          stateDirty = true;
-          requestFrame();
-        } catch (_) { clearFlagTexture(); }
-      };
-      image.onerror = () => { if (flagImage === image) clearFlagTexture(); };
-      image.src = flagSource;
-    } catch (_) { clearFlagTexture(); }
-  }
-
-  function makeMaterial(player) {
+  /* One paint job for every army: a plain body (ivory for your team, near black for the others) and two bands in the army's
+     colours. skins[side] is filled from the page's CSS colours in syncPieces, so a new country needs no new material. */
+  function makeMaterial(side) {
     const material = new T.MeshPhongMaterial({ vertexColors: true, shininess: 40, specular: 0x1c1c1c });
+    const skin = skins[side] = { a: { value: new T.Color() }, b: { value: new T.Color() } };
     // The view matrix is identity. Derive the physical view direction from the CSS perspective eye.
     material.onBeforeCompile = shader => {
       shader.uniforms.cqEye = { value: eye };
-      shader.vertexShader = 'attribute float cqTrim; varying float cqGold; varying float cqBase;\n' +
-        shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ncqGold = cqTrim; cqBase = position.z;');
-      shader.fragmentShader = 'uniform vec3 cqEye; varying float cqGold; varying float cqBase;\n' + shader.fragmentShader
+      shader.uniforms.cqA = skin.a;
+      shader.uniforms.cqB = skin.b;
+      shader.vertexShader = 'attribute float cqTrim; attribute float cqCraft; varying float cqBand; varying float cqShip; varying vec3 cqP;\n' +
+        shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ncqBand = cqTrim; cqShip = cqCraft; cqP = position;');
+      shader.fragmentShader = 'uniform vec3 cqEye, cqA, cqB; varying float cqBand; varying float cqShip; varying vec3 cqP;\n' + shader.fragmentShader
         /* the view matrix is identity, so -vViewPosition.z is the height above the board: a sinking piece is cut off there */
         .replace('void main() {', 'void main() {\nif (vViewPosition.z > 0.75) discard;')
         .replace('#include <lights_fragment_begin>',
           T.ShaderChunk.lights_fragment_begin.replace('normalize( vViewPosition )', 'normalize( cqEye + vViewPosition )'))
-        .replace('#include <specularmap_fragment>', `#include <specularmap_fragment>
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.72, .36, .035), cqGold);
-          diffuseColor.rgb *= mix(.7, 1.0, smoothstep(.0, .3, cqBase));`)
+        .replace('#include <color_fragment>', `
+          vec3 paint = diffuseColor.rgb * mix(1.0, vColor.r, .8);
+          if (cqShip < .5) {
+            /* a chess piece: the foot in the first colour, a ring above it in the second */
+            if (cqP.z < .092) paint = cqA; else if (cqP.z < .150) paint = cqB;
+          } else {
+            /* a vehicle: the plinth, and three stripes across the hull */
+            float stripe = cqP.y + .17;
+            if (cqP.z < .034) paint = cqA;
+            else if (cqP.z > .2 && stripe > -.045 && stripe < .09) paint = stripe >= .0 && stripe < .045 ? cqB : cqA;
+          }
+          diffuseColor.rgb = mix(paint, cqA, cqBand);
+          /* the foot sits in shade, and a flat top must not burn out under the lamp */
+          diffuseColor.rgb *= mix(.78, 1.0, smoothstep(.0, .3, cqP.z)) * mix(1.0, .72, smoothstep(.75, 1.0, normalize(vNormal).z));`)
         .replace('#include <envmap_fragment>', `
           vec3 cqView = normalize(cqEye + vViewPosition);
           vec3 cqBounce = reflect(-cqView, normal);
           /* a painted studio: dark floor, warm sky, one bright window */
           float cqSky = smoothstep(-.15, .95, cqBounce.z);
-          float cqWindow = smoothstep(.80, .93, dot(cqBounce, normalize(vec3(-.55, .35, .76))));
+          float cqWindow = smoothstep(.86, .95, dot(cqBounce, normalize(vec3(-.55, .35, .76))));
           vec3 cqStudio = mix(vec3(.05, .06, .09), vec3(.95, .93, .86), cqSky) + vec3(1.0, .95, .84) * cqWindow * 1.4;
           float cqEdge = pow(1.0 - clamp(dot(normal, cqView), 0.0, 1.0), 3.0);
-          outgoingLight += mix(cqStudio * (.035 + .3 * cqEdge), min(cqStudio, vec3(1.25)) * vec3(.9, .5, .1) * (.3 + .3 * cqEdge), cqGold);`);
-      if (!player) return;
-      shader.uniforms.cqFlagMap = flagMap;
-      shader.uniforms.cqHasFlag = hasFlag;
-      const varying = 'varying vec3 cqFlagSurface;\n';
-      shader.vertexShader = 'attribute vec2 cqFlagUv;\n' + varying + shader.vertexShader.replace('#include <begin_vertex>',
-        '#include <begin_vertex>\ncqFlagSurface = vec3(cqFlagUv, position.z);');
-      shader.fragmentShader = varying + 'uniform sampler2D cqFlagMap;\nuniform bool cqHasFlag;\n' +
-        shader.fragmentShader.replace('#include <color_fragment>', `
-          if (cqHasFlag && cqFlagSurface.z > .12) {
-            vec4 flag = sRGBToLinear(texture2D(cqFlagMap, cqFlagSurface.xy));
-            diffuseColor.rgb = mix(diffuseColor.rgb, flag.rgb, flag.a * smoothstep(.12, .19, cqFlagSurface.z));
-          }
-          #include <color_fragment>`);
+          /* a dark body needs more of the reflection, or its shape is lost */
+          float cqDark = 1.0 - smoothstep(.05, .3, dot(diffuse, vec3(.333)));
+          outgoingLight += cqStudio * mix(.05 + .04 * cqDark + .34 * cqEdge, .1 + .3 * cqEdge, cqBand);`);
     };
-    material.customProgramCacheKey = () => player ? 'cq-flag' : 'cq-army';
+    material.customProgramCacheKey = () => 'cq-army';
     return material;
   }
 
@@ -501,8 +459,11 @@
 
   function syncPieces(now) {
     const style = getComputedStyle(board);
+    const paint = (colour, name) => colour.set(style.getPropertyValue(name).trim()).convertSRGBToLinear();
     for (let side = 1; side <= 5; side++) {
-      materials[side].color.set(side === 3 ? '#b8b2a2' : style.getPropertyValue(sideVars[side]).trim()).convertSRGBToLinear();
+      paint(materials[side].color, '--body' + side);
+      paint(skins[side].a.value, side === 1 ? '--me-a' : sideVars[side]);
+      paint(skins[side].b.value, side === 1 ? '--me-b' : sideVars[side]);
     }
     /* a dying piece plays to its end, also after the page has dropped its element */
     for (const [node, piece] of pieces) if (node.parentNode !== layer && piece.death === -Infinity) removePiece(node, piece);
@@ -644,7 +605,7 @@
     }
   }
   const GOLD = [1, .78, .3], SMOKE = [.42, .42, .45], EARTH = [.62, .53, .4], FOAM = [.92, .97, 1], FIRE_RED = [1, .45, .12];
-  const coat = side => { const c = materials[side].color; return [Math.sqrt(c.r), Math.sqrt(c.g), Math.sqrt(c.b)]; };
+  const coat = side => { const c = skins[side].a.value; return [Math.sqrt(c.r), Math.sqrt(c.g), Math.sqrt(c.b)]; };
 
   function drawDust(now) {
     let alive = false;
@@ -917,7 +878,6 @@
     if (canvas) canvas.remove();
     if (badgeLayer) badgeLayer.remove();
     badgeLayer = null;
-    clearFlagTexture();
     if (renderer) renderer.dispose();
     if (models) for (const geometry of models) geometry.dispose();
     if (materials) for (const material of materials) if (material) material.dispose();
@@ -948,13 +908,6 @@
   }
 
   window.CQ3D = {
-    setFlag(source) {
-      if (source === flagSource) return;
-      flagSource = source;
-      if (renderer) loadFlag();
-      stateDirty = true;
-      requestFrame();
-    },
     init(boardEl) {
       if (board || !boardEl || failed) return;
       try {

@@ -52,17 +52,21 @@ const STORY = (() => {
   /* ---------- drawing tools ---------- */
   let c = null, now = 0, look = LOOK[1];                         /* the canvas in use, film time, colours of the theatre */
   let art = {}, paint = { 1: '#5b9dff', 2: '#ff5a5f', 3: '#b8b2a2', 4: '#a874ff', 5: '#ff9a3c', 6: '#2fc7b5' };
+  /* pieces look like the ones on the board: ivory for your team, near black for the others, with an edge in the army's colour */
+  let edge = '#2456c9';
+  const BODY = { 1: '#e6d8b8', 2: '#24262f', 3: '#b8b2a2', 4: '#24262f', 5: '#24262f', 6: '#e6d8b8' };
   const sprites = new Map();
   function sprite(k, side) {
-    const id = k + paint[side];
+    const rim = side === 1 ? edge : side === 3 ? '#5d584c' : paint[side], id = k + side + rim;
     let s = sprites.get(id);
     if (!s) {
       s = new Image();
-      /* a dark edge first, then the colour, so a piece reads on any ground */
-      const body = art[k].split('var(--cut)').join('#1b2230');
+      /* a dark edge first, then the army's colour, then the body, so a piece reads on any ground */
+      const body = art[k].split('var(--cut)').join(BODY[side]);
       s.src = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 100 100">' +
-        '<g fill="#0b111b" color="#0b111b" stroke="#0b111b" stroke-width="7" stroke-linejoin="round">' + body + '</g>' +
-        '<g fill="' + paint[side] + '" color="' + paint[side] + '">' + body + '</g></svg>');
+        '<g fill="#0b111b" color="#0b111b" stroke="#0b111b" stroke-width="13" stroke-linejoin="round">' + body + '</g>' +
+        '<g fill="' + rim + '" color="' + rim + '" stroke="' + rim + '" stroke-width="8" stroke-linejoin="round">' + body + '</g>' +
+        '<g fill="' + BODY[side] + '" color="' + BODY[side] + '">' + body + '</g></svg>');
       sprites.set(id, s);
     }
     return s.complete && s.naturalWidth ? s : null;
@@ -724,8 +728,10 @@ const STORY = (() => {
 
   return {
     plots: PLOT, scenes: Object.keys(SCENES), LOOP,
-    /* the piece drawings and army colours of the game */
-    setup(pieces, colours) { art = pieces; Object.assign(paint, colours); sprites.clear(); },
+    /* the painted pieces, also used by the mission examples (demo.js) */
+    sprite, paint,
+    /* the piece drawings, the army colours of the game, and the edge colour of your own pieces */
+    setup(pieces, colours, rim) { art = pieces; Object.assign(paint, colours); if (rim) edge = rim; sprites.clear(); },
     /* list = one entry for each theatre: { sec, act, missions: [{ n, x (percent), y (pixels), open, done, next }], fresh } */
     map(list, open) {
       if (watcher) watcher.disconnect();

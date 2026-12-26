@@ -218,8 +218,8 @@ const LEVELS = [
     hype: ['ONE ROOK.', 'ONE ROAD.', 'GET IT HOME.'],
     brief: 'Your Rook carries the orders. Get it to the top row. If it falls, the mission fails.',
     goal: 'Get your Rook to the top row. Lose it and you lose.', goalShort: 'Get your Rook to the top row. Do not lose it.',
-    news: [{ k: 'flag', t: 'Escort', d: 'Your Rook must reach the top row. Losing it ends the game.' }, { k: 'r', t: 'Use your pawns', d: 'Pawns can clear the road and guard the Rook.' }],
-    steps: [{ a: 'sq:5,2', title: 'The Rook', t: 'This Rook is the whole mission. Keep it safe, and use your pawns to clear a road.', w: 'next' }]
+    news: [{ k: 'flag', t: 'Escort', d: 'Your Rook must reach the top row. Losing it ends the game.' }, { k: 'r', t: 'Use your pawns', d: 'If an enemy Pawn guards your road, take that Pawn first. Then the Rook can pass.' }],
+    steps: [{ a: 'sq:5,2', title: 'The Rook', t: 'This Rook is the whole mission. It moves in a straight line, so find a row or column with no piece in the way. Your Pawns can take the pieces that guard it.', w: 'next' }]
   }),
   mk(12, {
     name: 'Desert Convoy', sub: 'Two rooks, two cities',

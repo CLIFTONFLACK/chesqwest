@@ -209,7 +209,9 @@ const MUSIC = (() => {
     else if (!isMuted()) AC.resume().catch(() => {});
   });
 
-  api.play = safe(play); api.ensureBattle = safe(ensureBattle); api.sync = safe(sync); api.mood = safe(mood); api.locked = locked; api.cues = CUES;
+  /* quieter while the announcer speaks */
+  function duck(on) { if (AC) { const g = master.gain, t = AC.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(on ? .2 : .9, t, on ? .08 : .5); } }
+  api.duck = safe(duck); api.play = safe(play); api.ensureBattle = safe(ensureBattle); api.sync = safe(sync); api.mood = safe(mood); api.locked = locked; api.cues = CUES;
   api.now = () => (cur && !cur.dead ? cur.name : null);
   return api;
 })();

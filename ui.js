@@ -47,17 +47,18 @@ function migrateV1() {
 }
 
 /* ---------- countries, flags, avatars ---------- */
+/* c, rgb = the colour of your land and buttons. kit = the two colours on your pieces. */
 const COUNTRIES = [
-  { code: 'US', name: 'United States', c: '#5b95ff', rgb: '91,149,255' },
-  { code: 'GB', name: 'United Kingdom', c: '#7fd0ff', rgb: '127,208,255' },
-  { code: 'FR', name: 'France', c: '#8aa0ff', rgb: '138,160,255' },
-  { code: 'DE', name: 'Germany', c: '#f0b429', rgb: '240,180,41' },
-  { code: 'CN', name: 'China', c: '#ffd23f', rgb: '255,210,63' },
-  { code: 'RU', name: 'Russia', c: '#9ec5ff', rgb: '158,197,255' },
-  { code: 'IN', name: 'India', c: '#ff9f43', rgb: '255,159,67' },
-  { code: 'JP', name: 'Japan', c: '#f4f1ea', rgb: '244,241,234' },
-  { code: 'IL', name: 'Israel', c: '#58b4ff', rgb: '88,180,255' },
-  { code: 'IR', name: 'Iran', c: '#45c777', rgb: '69,199,119' }
+  { code: 'US', name: 'United States', c: '#5b95ff', rgb: '91,149,255', kit: ['#2456c9', '#d3243c'] },
+  { code: 'GB', name: 'United Kingdom', c: '#7fd0ff', rgb: '127,208,255', kit: ['#1c3a94', '#d3243c'] },
+  { code: 'FR', name: 'France', c: '#8aa0ff', rgb: '138,160,255', kit: ['#2f5fd6', '#e02f42'] },
+  { code: 'DE', name: 'Germany', c: '#f0b429', rgb: '240,180,41', kit: ['#d99a00', '#c81e28'] },
+  { code: 'CN', name: 'China', c: '#ffd23f', rgb: '255,210,63', kit: ['#d8202a', '#f2b705'] },
+  { code: 'RU', name: 'Russia', c: '#9ec5ff', rgb: '158,197,255', kit: ['#2f66c9', '#d3243c'] },
+  { code: 'IN', name: 'India', c: '#ff9f43', rgb: '255,159,67', kit: ['#ee7a1a', '#12803c'] },
+  { code: 'JP', name: 'Japan', c: '#f4f1ea', rgb: '244,241,234', kit: ['#c4122f', '#ffffff'] },
+  { code: 'IL', name: 'Israel', c: '#58b4ff', rgb: '88,180,255', kit: ['#1f6fd0', '#ffffff'] },
+  { code: 'IR', name: 'Iran', c: '#45c777', rgb: '69,199,119', kit: ['#138a40', '#d3243c'] }
 ];
 const FLAG_DIRECTIONS = ['horizontal', 'vertical', 'diagonal', 'none'];
 const FLAG_EMBLEMS = ['none', 'star', 'circle', 'cross'];
@@ -106,10 +107,18 @@ function applyColor() {
   const nation = country(), s = nation.flag ? flagAccent(nation.flag) : nation, r = document.documentElement.style;
   r.setProperty('--me', s.c); r.setProperty('--me-rgb', s.rgb); r.setProperty('--me-ink', s.ink || '#0d1620');
   r.setProperty('--me-label', s.ink === '#fff' ? '#dce7f0' : s.c);
-  const flag = 'data:image/svg+xml,' + encodeURIComponent(flagSVG(nation.code));
-  r.setProperty('--me-flag', 'url("' + flag + '")');
-  window.CQ3D?.setFlag?.(flag);
-  STORY?.setup(PSVG, { 1: s.c });
+  const [a, b] = nation.flag ? flagPair(nation.flag) : nation.kit;
+  r.setProperty('--me-a', a); r.setProperty('--me-b', b);
+  window.CQ3D?.sync?.();
+  STORY?.setup(PSVG, { 1: s.c }, a);
+}
+/* The two colours a home-made country puts on its pieces: its accent first, then the flag colour that is furthest from it.
+   Ivory and near black are the bodies, so a colour close to white is only used when nothing else is left. */
+function flagPair(flag) {
+  const colours = [...new Set(flag.emblem === 'none' ? flag.colours : [...flag.colours, flag.emblemColour])], a = flagAccent(flag).c;
+  const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+  const far = c => rgb(c).reduce((sum, v, i) => sum + Math.abs(v - rgb(a)[i]), 0) * (Math.min(...rgb(c)) > 200 ? .5 : 1);
+  return [a, colours.filter(c => c !== a).sort((x, y) => far(y) - far(x))[0] || a];
 }
 function starPath(cx, cy, R, r) { let d = ''; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r : R; d += (i ? 'L' : 'M') + (cx + q * Math.cos(a)).toFixed(1) + ' ' + (cy + q * Math.sin(a)).toFixed(1); } return d + 'Z'; }
 function flagSVG(code, custom = P.nation.flag) {
@@ -281,6 +290,10 @@ const SFX = {
     sweep(1047, 1047, .7, 'sawtooth', .035, .36, 10); sweep(131, 70, .5, 'sine', .16, .0);
     [2093, 2637, 3136].forEach((f, i) => sweep(f, f, .4, 'sine', .026, .4 + i * .07));
   },
+  /* the face-off: a country lands, a drum, and the two sides meet */
+  slam: () => { noise(.35, 240, 2600, .1, 0, 'bandpass', .7); sweep(120, 34, .7, 'sine', .3, .1); noise(.3, 2400, 200, .16, .1, 'bandpass', .6); [98, 147].forEach(f => sweep(f, f, 1.1, 'sawtooth', .04, .12, 9)); },
+  drum: () => { [0, .13, .26].forEach((t, i) => { sweep(100, 48, .3, 'sine', .15 + .05 * i, t); noise(.1, 600, 120, .05, t, 'lowpass'); }); },
+  clash: () => { sweep(140, 28, 1.1, 'sine', .34); noise(.6, 5200, 400, .18, 0, 'bandpass', .5); noise(.9, 500, 60, .12, .04, 'lowpass'); [98, 147, 196, 233].forEach(f => sweep(f, f, 1.7, 'sawtooth', .045, .02, 11)); [2100, 3150, 4400].forEach((f, i) => sweep(f, f * .97, .8, 'triangle', .02, i * .012)); },
   /* screen wipe */
   whoosh: () => { noise(.5, 300, 4200, .09, 0, 'bandpass', .8); sweep(120, 360, .45, 'sine', .06); },
   /* level cleared: timpani rolls, brass-style rising triad, held chord, sparkle */
@@ -310,11 +323,15 @@ let modalKind = '';
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 let stopCounts = null;
 function stopModalMotion() {
+  stopBrief();
+  stopEffects();
+}
+function stopEffects() {
   stopCounts?.();
   stopCounts = null;
   $('.result-sparks', $('#modal'))?.remove();
 }
-if (reducedMotion.addEventListener) reducedMotion.addEventListener('change', e => { if (e.matches) stopModalMotion(); });
+if (reducedMotion.addEventListener) reducedMotion.addEventListener('change', e => { if (e.matches) stopEffects(); });
 
 function countValue(value, from = 0, prefix = '') {
   const digits = prefix.length + Math.max(String(from).length, String(value).length);
@@ -591,33 +608,6 @@ function renderMap() {
   $('#map-foot').innerHTML = done ? (LEVELS.length >= TOTAL_LEVELS ? '<b>You have cleared all ' + TOTAL_LEVELS + ' missions.</b> Replay any mission to chase three stars.' : '<b>You have cleared every mission built so far (' + LEVELS.length + ' of ' + TOTAL_LEVELS + ').</b> More confrontations are coming. Replay any mission to chase three stars.') : 'Clear a mission to unlock the next. Boss missions are best of 3. Each mission gives you its own coins.';
 }
 
-let BR = { i: 0, p: 0 };
-function openBriefing(i) { BR = { i, p: 0 }; renderBrief(); }
-const firstSentence = t => t.length <= 95 ? t : (t.match(/^[^.!?]*[.!?]/) || [t])[0];
-function renderBrief() {
-  const L = LEVELS[BR.i], p = BR.p, tot = 3;
-  const dots = '<div class="bdots">' + [0, 1, 2].map(k => '<i class="' + (k === p ? 'on' : k < p ? 'past' : '') + '"></i>').join('') + '</div>';
-  let body = '';
-  if (p === 0) {
-    const hy = L.hype || [L.sub];
-    body = '<div class="bpage"><div class="bk">Briefing</div><div class="hype">' + hy.map((t, k) => '<b style="--i:' + k + '"' + (k === hy.length - 1 ? ' class="hot"' : '') + '>' + t + '</b>').join('') + '</div></div>';
-  } else if (p === 1) {
-    body = '<div class="bpage"><div class="bk">New on the front</div><div class="tiles">' + L.news.slice(0, 3).map((n, k) =>
-      '<div class="tile" style="--i:' + k + '">' + newsIcon(n.k) + '<span><b>' + n.t + '</b><small>' + firstSentence(n.d) + '</small></span></div>').join('') + '</div></div>';
-  } else {
-    body = '<div class="bpage"><div class="bk">Your mission</div><p class="goalhit">' + countBriefNumbers(L.goalShort) + '</p>' +
-      '<div class="stats"><div class="stat series" style="--i:0">' + (L.bo === 3 ? '<b><span>Best of ' + countValue(L.bo) + '</span></b><span>Win ' + countValue(2) + ' games</span>' : '<b>One game</b><span>Win to clear it</span>') + '</div>' +
-      '<div class="stat" style="--i:1"><b>' + ic('star') + ' ' + countValue(L.bonus.turns) + '</b><span>turns or fewer</span></div>' +
-      '<div class="stat" style="--i:2"><b>' + ic('star') + ' ' + countValue(L.bonus.loss) + '</b><span>piece' + (L.bonus.loss === 1 ? '' : 's') + ' lost or fewer</span></div></div></div>';
-  }
-  const nxt = p < tot - 1 ? '<button class="btn primary" data-act="brief-next">Next</button>' : '<button class="btn primary" data-act="deploy" data-i="' + BR.i + '">Deploy</button>';
-  const bk = p === 0 ? '<button class="btn ghost" data-act="close">Back</button>' : '<button class="btn ghost" data-act="brief-back">Back</button>';
-  openModal('<div class="brief"><div class="bhero" data-theme="' + L.theme + '"><canvas class="bfilm" aria-hidden="true"></canvas><div class="bh-top"><span class="bh-num">Mission ' + (L.n < 10 ? '0' : '') + L.n + '<small> / ' + TOTAL_LEVELS + '</small></span></div>' + '<div class="bh-bot">' + vsLine(L) + '<h2 class="bname">' + L.name + '</h2><div class="bsub">' + L.sub + '</div>' + dots + '</div></div>' + body +
-    '<div class="row">' + bk + nxt + '</div></div>', 'brief');
-  STORY?.brief($('.bfilm'), L.n, L.act);
-  if (p === 2) startModalCounts(120, 80);
-}
-
 function openNationSetup(then) {
   openNationSetup.then = then;
   countryCtx = null;
@@ -631,17 +621,6 @@ function openCountryPicker(label, then, opts = {}) {
   openNationSetup.then = then;
   countryCtx = { label, ...opts };
   openCountryStep();
-}
-/* The enemy country for a mission. It is fixed per mission and never the same as yours. */
-function foeCountry(L) {
-  const pool = COUNTRIES.filter(c => c.code !== P.nation.code);
-  return pool[(L.n * 7 + 3) % pool.length];
-}
-function vsLine(L) {
-  const me = country(), foe = foeCountry(L);
-  return '<div class="bvs" aria-label="' + escapeHTML(me.name) + ' versus ' + escapeHTML(foe.name) + '">' +
-    '<span>' + flagSVG(me.code) + '<b>' + escapeHTML(me.name) + '</b></span><em>vs</em>' +
-    '<span>' + flagSVG(foe.code) + '<b>' + escapeHTML(foe.name) + '</b></span></div>';
 }
 function openNameStep() {
   openModal('<div class="setup"><div class="eyebrow">Command briefing</div><h2>Who is taking command?</h2><p class="story">Enter your username.</p>' +
@@ -930,6 +909,7 @@ function toggleBoardView(view = $('#board').dataset.view === '3d' ? '2d' : '3d')
 
 function setBoardView(view) {
   const board = $('#board'), is3D = view === '3d';
+  $('#cam-reset').hidden = !is3D;
   board.dataset.view = $('#boardwrap').dataset.view = view;
   for (const button of $$('[data-view-choice][aria-pressed]')) {
     button.setAttribute('aria-pressed', String(button.dataset.viewChoice === view));
@@ -1111,8 +1091,7 @@ function render() {
       if (n.dataset.t && n.dataset.t !== String(t)) { n.classList.add('flash'); setTimeout(() => n.classList.remove('flash'), 700); }
       n.dataset.t = t;
       n.dataset.side = s;
-      n.firstChild.innerHTML = (s === 1 ? '<span class="piece-flag" aria-hidden="true"></span>' : '') +
-        pieceSVG(TK[t]) + '<span class="token-rim" aria-hidden="true"></span>';
+      n.firstChild.innerHTML = pieceSVG(TK[t]) + '<span class="token-rim" aria-hidden="true"></span>';
     }
     n.className = n.className.replace(/\b(s[1-5]|fog|shield|danger|mover|sel)\b/g, '').replace(/\s+/g, ' ').trim();
     n.classList.add('s' + s);
@@ -2053,11 +2032,11 @@ function wireHud() {
     const button = e.target.closest('[data-view-choice]');
     if (!button || S?.over) return;
     const view = button.dataset.viewChoice;
-    if (view === 'reset') resetBoardCamera();
-    else toggleBoardView(view);
+    toggleBoardView(view);
     closeViewChoices();
     sizeBoard();
   };
+  $('#cam-reset').onclick = () => { sfx('ui'); resetBoardCamera(); };
   let opener = null, swipeY = null;
   for (const button of [$('#obj'), $('#meter-toggle')]) {
     button.onclick = () => { opener = button; setMissionCard(card.hidden); };
@@ -2200,8 +2179,9 @@ function wire() {
     else if (a === 'dev-points') { DEV.coins += 200; toast('+200 coins (applies to the next battle).'); }
     else if (a === 'dev-powers') { POWER_ORDER.filter(k => k !== 'mobilize').forEach(k => { DEV.inv[k] = POWERS[k].max || 3; }); toast('A full stock of each stockable power (applies to the next battle).'); }
     else if (a === 'buy-ss') buySS();
-    else if (a === 'brief-next') { BR.p++; renderBrief(); }
-    else if (a === 'brief-back') { BR.p--; renderBrief(); }
+    else if (a === 'brief-skip') skipFaceOff();
+    else if (a === 'brief-again') { if (!$('.fo-layer')) showFaceOff(); }
+    else if (a === 'demo-step') DEMO.go(+b.dataset.k);
     else if (a === 'name-ok') { const v = ($('#name-input').value || '').trim(); if (!v) { $('#name-err').classList.remove('hidden'); $('#name-input').setAttribute('aria-invalid', 'true'); $('#name-input').focus(); return; } P.name = v.slice(0, 20); save(); openCountryStep(); }
     else if (a === 'custom-country') openCustomCountry();
     else if (a === 'country-back') { openCountryStep(); $('[data-act="custom-country"]').focus(); }

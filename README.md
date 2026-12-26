@@ -8,10 +8,10 @@ The game is static files. It has no build step and no npm packages.
 
 Prerequisite: Python. The repo does not state a version. `serve.bat` runs `python -m http.server`.
 
-From `C:\Brian-HQ\Projects-Brian\ChessRisk`, double-click `serve.bat`, or run it in a console:
+From the repository root, which holds `serve.bat`, double-click `serve.bat`, or run it in a console:
 
 ```
-C:\Brian-HQ\Projects-Brian\ChessRisk\serve.bat
+serve.bat
 ```
 
 The window prints:
@@ -32,7 +32,7 @@ Do not open `index.html` straight from disk. `ui.js` registers the service worke
 
 1. Start the server and open `http://localhost:8765/superpower/`.
 2. Click **Play**. The first time, the game asks for a username. Enter it and click **Continue**. Then pick a country (or create your own, see Your country) and an avatar, and click **Take command**.
-3. On the mission map, tap the **Mission 1** badge. It is the one that pulses. Click **Next** twice to read the three briefing pages, then click **Deploy**.
+3. On the mission map, tap the **Mission 1** badge. It is the one that pulses. Read the briefing. Its example plays on its own board, and the step buttons under it jump between its parts. Then click **Deploy**. See Mission briefing.
 4. Tap one of your pawns (the pieces at the bottom of the board). Tap a green dot to move it.
 
 Mission 1 is won by moving a pawn to the top row, or by capturing every enemy pawn.
@@ -72,12 +72,40 @@ The editor has these fields:
 
 The preview updates as soon as you change a field. Tap **Save country** to keep the flag. The game returns you to the country list with your new country selected. The save stores the country as code `CUSTOM`, with its name and flag.
 
-Your army colour comes from the flag. The game uses the most saturated colour in the flag. The emblem colour counts too, when an emblem is set. If no colour has any saturation, for example white and black only, the game uses the first stripe colour. The symbols on your pieces turn white or dark, to suit how light the army colour is.
+Your land and your buttons take the most saturated colour in the flag. The emblem colour counts too, when an emblem is set. If no colour has any saturation, for example white and black only, the game uses the first stripe colour. The text on your buttons turns white or dark, to suit how light that colour is.
+
+The two colours of your pieces come from the flag too. The first is the same land colour. The second is the flag colour that is furthest from it. A near-white colour counts for less, so it is used only when nothing else is left. The preset countries use fixed pairs, in `COUNTRIES` in `superpower/ui.js`.
 
 The game checks your saved country when it loads:
 
 - A custom country needs a name and a valid flag. A valid flag has a direction, an emblem, and `#rrggbb` colours for its stripes and emblem. It has 2 to 5 stripes, or 1 colour when the direction is none. Extra colours beyond 5 are dropped. If the saved custom country fails the check, the game drops it.
 - If the saved country is neither a preset nor a valid custom country, the game uses the first preset, United States.
+
+## Battle screen
+
+## Mission briefing
+
+Tap a mission badge on the map, or a mission film, to open its briefing. The briefing is one page. It has these parts, from top to bottom:
+
+- **The two flags.** They show your country and the enemy country for this mission. Tap them to play the face-off again.
+- **The mission name**, and the mission number out of the total.
+- **The example.** A short run of the mission on its own small board, with one line of text at a time. See Example below.
+- **Step buttons.** One button for each part of the example. Tap one to jump to that part. The example then loops.
+- **To win.** The short goal of the mission.
+- **Star targets.** Three tiles. The first says whether the mission is one game or best of 3, and how many wins clear it. The second gives the number of turns for the second star, and the third gives the number of pieces you may lose for the third star.
+- **Back** closes the page. **Deploy** starts the mission.
+
+### Face-off
+
+The first time you open a mission after the page loads, a short face-off plays over the briefing. Your country and the enemy country crash together, and a voice says, for example, "The United States will face China!" If the mission has allies or extra armies, a second line tells you so. Each part of the picture appears when its word is spoken. Tap anywhere on the face-off to skip it. Later opens of the same mission go straight to the example.
+
+The voice is the device's own speech. Nothing is downloaded. The game picks an English voice on the device, and it prefers local voices. A custom country name is spoken only by a voice on the device. If the device has no voice, or sound is muted, the face-off runs on a timer with no speech. The music drops in volume while the face-off plays.
+
+### Example
+
+The example is drawn by `superpower/demo.js` with the real rules from `engine.js`, so every move in it is legal. The enemy stands still unless the lesson is about something the enemy does. Each part has a heading, shown under the example, and one line of text. The parts are chosen from the mission. See Briefing examples under Developer notes.
+
+If the mission has no example, or the browser cannot draw on a canvas, the briefing shows the text only, with no example and no step buttons.
 
 ## Battle screen
 
@@ -87,7 +115,7 @@ Row 1, from left to right:
 
 - **Menu** (three lines). It opens the pause menu. See Pause menu below.
 - **Mission title**. It shows the mission number and name. Tap it to open the Mission card.
-- **View**. It opens a chooser below this row. Pick **3D**, **2D** or **Reset**.
+- **View**. It opens a chooser below this row. Pick **3D** or **2D**.
 - **Coins**. It shows the coins you have in this game. Tap it to see a short tip about spending coins in the Armory. Each game starts with its own coins, and they do not carry over.
 
 The **Board view** tile at the top of the pause menu also switches the view. The board starts in 3D. Your view choice and camera angle are saved in this browser.
@@ -112,20 +140,28 @@ Each of these three controls shows a short tip when it gets focus or when you ta
 
 ### Camera
 
-In 3D, drag the board to turn it and tilt it. Short finger movements still count as taps. Dragging also works with reduced motion. With a board square focused, Shift and an arrow key turn or tilt it too. Use **View → Reset** in the battle header or **Camera reset** in the pause menu to restore the default fit, zero rotation and 24-degree tilt.
+In 3D, drag the board to turn it and tilt it. Short finger movements still count as taps. Dragging also works with reduced motion. With a board square focused, Shift and an arrow key turn or tilt it too.
+
+To restore zero rotation and a 24-degree tilt, tap the round **camera reset** button at the top right of the board. It shows only in 3D. **Camera reset** in the pause menu does the same thing.
 
 ### Your pieces
 
-Your pieces wear your flag. The flag is your country's flag, preset or custom. Enemy and ally armies keep their plain colours.
+Pieces do not show a flag. Each army has a body and two bands in its colours.
 
-- **2D.** Your pieces show the flag as their fill. Each has a light disc behind its symbol, so the symbol stays readable on any flag.
-- **3D.** The flag is a texture on the body of each of your pieces. Until the flag image loads, your pieces show the army colour.
+- **Your army** has an ivory body. Its two bands are the two colours from your country (see Your country).
+- **The enemy** has a near-black body. Both of its bands use the enemy colour.
+- **An ally** has an ivory body and its own colour bands. In the campaign the ally is teal.
+
+In 2D, each piece is a disc. The disc is the body colour, and the symbol on it is dark on ivory and light on near-black. The outer ring is the first band colour, and the inner ring is the second.
+
+In 3D, the foot of each piece takes the first band colour. A ring above the foot takes the second.
 
 ## Pause menu
 
-Tap **Menu** in the battle header. The battle stops, and a full-screen pause menu opens. It has a large **Resume** button and a grid of eight tiles.
+Tap **Menu** in the battle header. The battle stops, and a full-screen pause menu opens. It has a large **Resume** button and a grid of tiles.
 
 - **Restart.** Starts the mission again. Tap it twice. The first tap changes the label to **Tap again to restart**.
+- **Country.** Opens the country list, so you can change your flag during a mission. It does not show in a two-player game.
 - **Mission map.** Leaves the battle and opens the map. One tap is enough.
 - **Home.** Leaves the battle and opens the home screen. Tap it twice, as with Restart. The first tap changes the label to **Tap again to go home**.
 - **How to play.** Shows the mission goal, the turn rule and the pieces and powers new in this mission. **Back** returns to the pause menu.
@@ -272,7 +308,7 @@ The scenes come from the plot table `PLOTS` in `story.js`. It has one row for ea
 The films appear in three places:
 
 - **Mission map.** One film sits beside each mission badge. Tap the film to open that mission's briefing. A locked mission is covered by a grey mist that drifts.
-- **Briefing.** The film of the mission plays large at the top of the briefing.
+- **Briefing.** The briefing has no film. It shows the mission example instead. See Mission briefing.
 - **Marching column.** Four figures walk up the road you have reached: one Knight and three Pawns.
 
 Each theatre has one weather effect over its band on the map. The weather comes from the `LOOK` table in `story.js`:
@@ -303,7 +339,7 @@ The films draw about 30 times a second. They draw only while their band is on sc
 2. Generate a new image from that entry. Make it a portrait PNG, 1024 by 1536 pixels. Keep the middle of the image quiet. The badges and the route sit there.
 3. Save the new PNG as `art/map/actNN.png`. Keep the old file if you want to go back.
 4. Convert the PNG to WebP at 768 by 1152 pixels. Save it as `superpower/img/map/actNN.webp`, and replace the old file. Check that the file is 768 by 1152 pixels.
-5. Bump the cache version in `superpower/sw.js`. The `V` constant is `cq-v31` now. Change it to a new value, such as `cq-v32`. The file comment says to bump `V` when a file changes.
+5. Bump the cache version in `superpower/sw.js`. The `V` constant is `cq-v32` now. Change it to a new value, such as `cq-v33`. The file comment says to bump `V` when a file changes.
 6. Open `http://localhost:8765/superpower/` and check the band. Check it in both the cleared and locked states.
 
 ### Add a theatre
@@ -773,8 +809,8 @@ On a loss, the sheet fades in. It shows no sparks, no count-up and no reward row
 
 ### Briefing and How to play
 
-- The **New on the front** page shows its news tiles one after another. Each icon pops as its tile arrives.
-- The **Your mission** page shows its stat tiles one after another. The star icons twinkle twice. The numbers in the mission text count up.
+- **The face-off** slams its two flags together, with a drum and a clash. Each part arrives on its word, or on a timer when there is no voice. See Face-off.
+- **The example** runs its moves on its own board. Its marks, moves and land bar change as the example plays. Its text changes with each part. See Example.
 - **How to play** shows its **What you can use** cards one after another. Their numbers count up.
 
 ### Armory
@@ -795,7 +831,8 @@ When the system asks for reduced motion (`prefers-reduced-motion: reduce`), the 
 - plays no piece motion on the 2D or 3D board (see Piece motion),
 - draws each mission film and each theatre's weather as one still frame, 3.2 seconds into the film,
 - still lets you turn the 3D board by dragging it, because that is your own control.
-- does not shake a locked card.
+- does not shake a locked card,
+- draws each example in the briefing as one still picture, at the moment that best explains its line.
 
 If the setting changes while a result is open, the sparks and counts stop.
 
@@ -832,11 +869,15 @@ Rules that apply to the cues:
 
 The cue name `battle` is the calm mood. The other three moods are `fight`, `peril` and `final`. `ui.js` picks the mood in `battleMood()`.
 
+`music.js` has `duck(on)`. The face-off calls it: `duck(true)` lowers the music while the face-off speaks, and `duck(false)` brings it back when the face-off ends.
+
+The face-off also plays three sound effects, `slam`, `drum` and `clash`. They are in the `SFX` object in `superpower/ui.js`. They are synthesised, so they need no audio files.
+
 ## Tests
 
 The tests need Node. The repo does not state a version. The test file uses only built-in modules (`fs`, `path`, `vm`), so you do not run `npm install`.
 
-From `C:\Brian-HQ\Projects-Brian\ChessRisk`, run:
+From the repository root, run:
 
 ```
 node tests/levels.test.js
@@ -903,7 +944,7 @@ The `--sim` option plays a depth-2 player against each mission's enemy. The defa
 In PowerShell:
 
 ```
-cd C:\Brian-HQ\Projects-Brian\ChessRisk
+cd <path-to-repo>
 $env:GAMES = "20"
 node tests/levels.test.js --sim
 ```
@@ -911,7 +952,7 @@ node tests/levels.test.js --sim
 To run only the air levels, with four games each, set `FROM` too:
 
 ```
-cd C:\Brian-HQ\Projects-Brian\ChessRisk
+cd <path-to-repo>
 $env:FROM = "64"
 $env:GAMES = "4"
 node tests/levels.test.js --sim
@@ -940,10 +981,10 @@ Balance for levels 29 to 100 is untuned. Treat the simulation as a smoke test on
 
 - the home screen and the Settings sheet, including the owner-only test tools. They must show for `clifton` (any case) and stay hidden, and refuse to run, for other names,
 - the country editor: the live preview, stripe direction, stripe count, emblem, saving a custom country, the army colour it sets, bad saved data, and the restore tile,
-- the flag on your 2D pieces, and that the enemy's pieces stay plain,
+- that your 2D pieces have no flag print, and that a custom flag sets the two colours of your pieces,
 - the battle header, the Mission card, the camera reset, and the pause menu, where Restart and Home each need a second tap,
 - the Armory: opening it, buying a power and its purchase highlight, and taps on a locked card,
-- the result screen, the stagger of the briefing tiles, stat tiles, How to play cards and Armory cards, and the motion checks, with normal motion and with reduced motion,
+- the result screen, the stagger of the briefing stat tiles, How to play cards and Armory cards, and the motion checks, with normal motion and with reduced motion,
 - the battle layout at two widths, 375 and 1280 pixels, in both 2D and 3D, with the tips on and off.
 
 It needs:
@@ -956,14 +997,14 @@ The file uses only built-in Node modules, so you do not run `npm install`.
 In PowerShell:
 
 ```
-cd C:\Brian-HQ\Projects-Brian\ChessRisk
+cd <path-to-repo>
 node tests/ui.test.js
 ```
 
 To use a browser that the file does not find, set `CHROMIUM` first:
 
 ```
-cd C:\Brian-HQ\Projects-Brian\ChessRisk
+cd <path-to-repo>
 $env:CHROMIUM = "C:\Program Files\Google\Chrome\Application\chrome.exe"
 node tests/ui.test.js
 ```
@@ -976,15 +1017,17 @@ The test hook `window.CR.resultDelay` overrides the result delay in milliseconds
 
 Each check prints one line that starts with `PASS` or `FAIL`. The last line gives the count, for example `N of M browser UI checks passed`. The process exits with code 1 when a check fails. Some checks end in `negative control`. Each one passes when the test rejects a wrong state, such as a disabled button that must not fire. If a negative control fails, the matching check can no longer tell the two states apart.
 
-The UI tests do not cover Hint, fog, or the 3D rendering itself. They check the layout numbers in the page, not the pixels. They check that your 2D pieces carry the flag and that the army colour is set. They do not check how the 3D flag looks.
+The UI tests do not cover Hint, fog, or the 3D rendering itself. They check the layout numbers in the page, not the pixels. They check that your 2D pieces have no flag print and that a custom flag sets the two colours of your pieces. They do not check how the 3D pieces look.
 
 The file also has a `JSDOM` option. Set `JSDOM` to the path of a jsdom package that you install yourself. The file does not install it. This mode runs the interaction checks and the motion checks, with reduced motion off and on. It skips the viewport layout checks, because jsdom has no layout engine. It also skips the checks that need a real browser, such as the sparks cleanup and the hit test on the Next button. Its last line reads `N of M DOM interaction checks passed`.
 
 ## Files
 
-- `index.html`: the page. It loads `engine.js`, `data.js`, `music.js`, `motion.js`, `story.js`, `lib/three.min.js`, `pieces3d.js`, then `ui.js`. The 3D board uses Three.js. `pieces3d.js` sets `window.CQ3D`, and `ui.js` uses it when it is there. `CQ3D.setFlag` gives it the flag texture for your pieces. `CQ3D.fire` is covered under Piece motion.
+- `index.html`: the page. It loads `engine.js`, `data.js`, `music.js`, `motion.js`, `story.js`, `demo.js`, `brief.js`, `lib/three.min.js`, `pieces3d.js`, then `ui.js`. The 3D board uses Three.js. `pieces3d.js` sets `window.CQ3D`, and `ui.js` uses it when it is there. `CQ3D.fire` is covered under Piece motion. The camera reset button is `#cam-reset` in `index.html`.
 - `motion.js`: the table of motions for each piece type. The 3D board, the flat board and the films all read it. See Piece motion.
 - `story.js`: the mission films, the weather on each theatre band and the marching column. See Films, weather and the column.
+- `demo.js`: the examples in the mission briefing. `DEMO.plan(L)` picks them, and `DEMO.play` draws them. See Briefing examples.
+- `brief.js`: the mission briefing page and the face-off. It calls `openBriefing()` and `stopBrief()`, and `demo.js` for the example.
 - `music.js`: the soundtrack player. It plays the cues in the Soundtrack section. `ui.js` calls `MUSIC.play(name)`, `MUSIC.mood(name)` and `MUSIC.sync()`. The sound switch on the home screen also mutes the music. Browsers need one tap before sound can start.
 - `audio/`: `cq-a.mp3`, `cq-b.mp3` and `cq-c.mp3`. They are the three parts of the track, and their times are listed in the Soundtrack section. The full track is `../soundtrack/00-main.mp3`. To change a cue, edit its parts in `CUES` in `music.js`.
 - `engine.js`: rules, territory, income, ports, ice, Jets, clouds, radar towers, teams and extra armies, win checks, the computer's search, the Hint's move choice (`hintMove`) and the end of a two-player round (`closeDuel`). It has no DOM code.
@@ -993,7 +1036,7 @@ The file also has a `JSDOM` option. Set `JSDOM` to the path of a jsdom package t
 - `style.css`: the styles. The sky theme is `.th-sky` in the palette section. The cloud and tower markers are at the end of the file. The violet, orange and teal styles are just above the mission map styles, which are the last section, from `Mission map: the journey` to the end of the file.
 - `img/map/`: the 15 theatre backdrops for the mission map, `act01.webp` to `act15.webp`. See The mission map.
 - `../art/map/`: the art brief (`BRIEF.md`) and the source PNGs. This folder is not served. It sits outside the web root.
-- `sw.js`: the service worker. `ui.js` registers it. Its cache name is `cq-v31`, in the constant `V`. It precaches the game files, including `motion.js` and `story.js`, `pieces3d.js`, `lib/three.min.js`, the 15 images in `img/map/`, the three audio files, the manifest, the two home-screen icons and the four files in `img/ui/`. Audio is cache first. Other requests are network first, with the cache as the offline fallback. Bump `V` when a file changes.
+- `sw.js`: the service worker. `ui.js` registers it. Its cache name is `cq-v32`, in the constant `V`. It precaches the game files, including `motion.js`, `story.js`, `demo.js`, `brief.js`, `pieces3d.js`, `lib/three.min.js`, the 15 images in `img/map/`, the three audio files, the manifest, the two home-screen icons and the four files in `img/ui/`. Audio is cache first. Other requests are network first, with the cache as the offline fallback. Bump `V` when a file changes.
 - `img/ui/`: the art for the home screen and the menus. `home-key-art.webp` is the home background. `logo.webp` and `logo.svg` are the home logo. `menu-icons.webp` is a sprite sheet for the icons on the pause menu, the home icon bar and the Settings sheet.
 - `manifest.webmanifest` and the icon files: home screen install. The manifest links `icon-192.png?v=2` and `icon-512.png?v=2`. `index.html` links `apple-touch-icon.png?v=2`. The browser tab icon is an inline SVG in `index.html`: a red disc with a dark piece. Change the `?v=` number when you change an icon file, so browsers load the new copy.
 - `bg/`: one background image per theme name in `data.js` (meadow, desert, forest, alpine, steppe, world, sky).
@@ -1076,7 +1119,7 @@ Each mission is one call to `mk(n, { ... })` in `data.js`. These fields matter m
 | `map` | Terrain rows. Characters are in the Map characters table above. | Yes | None |
 | `pcs` | Piece rows, same size as `map`. Letters are in the Piece letters table above. Row 0 is the enemy edge. Only Fleets and Barges may stand on sea. No piece may stand on a mountain or a wall. | Yes | None |
 | `name`, `sub` | Mission name and subtitle. | Used by the UI | None |
-| `hype`, `brief`, `goal`, `goalShort`, `news` | Briefing text. `hype` needs 3 lines. `news` needs at least one entry. | Yes, checked by the tests | None |
+| `hype`, `brief`, `goal`, `goalShort`, `news` | Briefing text. `hype` needs 3 lines. `news` needs at least one entry. The first two `news` items can also become examples in the briefing. See Briefing examples. | Yes, checked by the tests | None |
 | `steps` | Coach mark steps. | Yes | None |
 | `ownRows` | Rows at the top and bottom that start owned. Missions 79 and 81 to 84 use 3. | No | 2 |
 | `flag` | Flag objective. | No | Off |
@@ -1121,6 +1164,27 @@ Power costs and unlock missions are in `POWERS` in `data.js`. Each power has `co
 The code has no path for a mission past 100. Mission 101 would fall into the finale's act entry, and the finale has no `AI_BASE` entry. A new act needs an `ACTS` entry, an `AI_BASE` entry or an explicit `ai` field on each level, and a higher `TOTAL_LEVELS`.
 
 `mk` fills in the rest: `act` and `slot` from `n`, the board size from `map`, `ownRows` 2, `maxRounds` 30, `grant` 0, `award` `40 + 3 × n`, `powers` [], `bo`, `bonus`, `chips` and `ai`.
+
+### Briefing examples
+
+`superpower/demo.js` builds the example in the briefing. `DEMO.plan(L)` takes one mission from `LEVELS` and returns up to four parts. It builds them in this order.
+
+1. **Goal parts.** `goalsOf(L)` picks the main goal, the first that matches, and adds a second part when there is another way to win:
+   - `escort` is set: the escort goal, for example "Get your Rook to the top row".
+   - `hold` is set: the hold goal. If `king` is also set, a second part shows the capture of the King.
+   - `survive` is set: the survive goal. If `king` or `flag` is also set, a second part shows that goal.
+   - `king` is set: the king goal. If `dom` is also set, a second part shows the land goal.
+   - None of these: the flag goal, which walks a Pawn to the top row.
+
+   The goal parts use the text written in `demo.js`. They do not use `goal`, `brief` or `goalShort`. The "To win" line on the page does use `goalShort`.
+
+2. **Lesson parts.** The first two items of `news` can each become a part. An item becomes a part when `lessonOf()` in `demo.js` matches it. It matches first by title (`t`), for example `Pawns`, `Knight forks`, `Blitz` or `Reinforcements`. If no title matches, it matches by kind (`k`), for example a piece letter, `city`, `port`, `coin`, `armory`, `ice`, `cloud` or `tower`.
+
+   The lesson's first line is the news text (`d`). It keeps whole sentences up to about 118 characters. The first sentence is always kept, even when it is longer.
+
+3. **Items with no example.** A news item with no matching title or kind gets no part. The same happens when its example cannot be built on the board, or when building it throws an error. The error goes to the browser console as `demo:`. The item still appears in the **What you can use** cards in How to play, and the briefing shows the parts that are left. Nothing is shown in its place.
+
+To give a new news item an example, add a branch to `lessonOf()` in `superpower/demo.js` that matches its title or kind. Build it with the `Beat` helpers in the same file. Then open the briefing in the browser to check it.
 
 ### Playable confrontations
 
@@ -1173,7 +1237,9 @@ Run the tests from the project folder with `node tests/levels.test.js`. The per-
 
 ## Common problems
 
-- **The mission films on the map and in the briefing do not move.** Your system asks for reduced motion. Each film shows one still frame. See Reduced motion.
+- **The mission films on the map and the example in the briefing do not move.** Your system asks for reduced motion. Each film and each example part shows one still frame. See Reduced motion.
+- **The briefing shows text only, with no example and no step buttons.** The mission has no example (see Briefing examples), or the browser cannot draw on a canvas.
+- **The face-off has no voice.** The device has no English voice, sound is muted, or the browser has not loaded its voices yet. The flags still run on a timer. A custom country name is spoken only by a voice on the device.
 - **The service worker does not register.** Open the game through the server, not from a file on disk. `ui.js` skips the service worker on `file:`.
 - **The toast says "Drag the map sideways to see all of it."** The board is wider than the space around it. Drag the board sideways.
 - **A red ring on a square with no piece.** A hidden enemy piece is there. One of your pieces can capture it. See Fog of war.
