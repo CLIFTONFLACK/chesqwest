@@ -141,7 +141,7 @@ In a two-player game the menu has no Country, Mission map or Tips tiles. Restart
 
 Pausing holds the enemy's turn. If the enemy was about to move, its moves run when you resume.
 
-Restart, Home and Mission map end the battle in progress. They do not count as a loss. Nothing from that battle is kept, including coins, powers and Sidestep Orders bought in it. The score changes only when you win.
+Restart, Home and Mission map end the battle in progress. They do not count as a loss. Nothing from that battle is kept, including coins and powers. Sidestep Orders are the exception. They are saved when you buy them, so they stay yours (see The Armory). The score changes only when you win.
 
 ## Settings
 
@@ -263,13 +263,47 @@ The images were generated with the Codex image generator, from that brief. They 
 
 If an image is missing, the band shows its dark fallback colour and no picture. The page does not report an error.
 
+### Films, weather and the column
+
+Each mission has a film. It is a short scene that `superpower/story.js` draws on a canvas. The repo has no video files. A film lasts 6.4 seconds and then loops.
+
+The scenes come from the plot table `PLOTS` in `story.js`. It has one row for each of the 100 missions. A row gives the mission number, the scene name and the cast, for example `3 clash b=ppppp r=pppp`. `b` is your pieces and `r` is the enemy's. There are 27 scene names: clash, hold, claim, boss, dash, guard, convoy, cities, leap, zig, chest, morph, strike, guns, duel, blitz, annex, dark, dock, landing, ice, dogfight, cloud, radar, crowns, ally and finale. A scene named `dark` is a fog film.
+
+The films appear in three places:
+
+- **Mission map.** One film sits beside each mission badge. Tap the film to open that mission's briefing. A locked mission is covered by a grey mist that drifts.
+- **Briefing.** The film of the mission plays large at the top of the briefing.
+- **Marching column.** Four figures walk up the road you have reached: one Knight and three Pawns.
+
+Each theatre has one weather effect over its band on the map. The weather comes from the `LOOK` table in `story.js`:
+
+| Theatre | Name | Weather |
+|---|---|---|
+| 1 | The Frontier | birds |
+| 2 | Border Cities | sand |
+| 3 | The Armory | leaves |
+| 4 | Alpine Pass | snow |
+| 5 | Steppe Front | dust |
+| 6 | Iron City | embers |
+| 7 | Coastal Landing | gulls |
+| 8 | Archipelago | gulls |
+| 9 | Frozen Strait | snow |
+| 10 | Skyfield | jets |
+| 11 | Storm Belt | storm |
+| 12 | Eagle's Nest | sweep |
+| 13 | Three Crowns | banners |
+| 14 | Four Corners | banners |
+| 15 | Joint Chiefs and Superpower | stars |
+
+The films draw about 30 times a second. They draw only while their band is on screen. No map film draws while a dialog covers the map. Each motion in a film takes 1.45 times as long as the same motion on the board. See Piece motion.
+
 ### Replace one theatre image
 
 1. Open `art/map/BRIEF.md` and read the entry for the theatre.
 2. Generate a new image from that entry. Make it a portrait PNG, 1024 by 1536 pixels. Keep the middle of the image quiet. The badges and the route sit there.
 3. Save the new PNG as `art/map/actNN.png`. Keep the old file if you want to go back.
 4. Convert the PNG to WebP at 768 by 1152 pixels. Save it as `superpower/img/map/actNN.webp`, and replace the old file. Check that the file is 768 by 1152 pixels.
-5. Bump the cache version in `superpower/sw.js`. The `V` constant is `cq-v29` now. Change it to a new value, such as `cq-v25`. The file comment says to bump `V` when a file changes.
+5. Bump the cache version in `superpower/sw.js`. The `V` constant is `cq-v30` now. Change it to a new value, such as `cq-v31`. The file comment says to bump `V` when a file changes.
 6. Open `http://localhost:8765/superpower/` and check the band. Check it in both the cleared and locked states.
 
 ### Add a theatre
@@ -531,7 +565,7 @@ You can use one power per turn as well as your move. You can hold up to three co
 | Airstrike | 45 | 25 | Destroy any enemy piece except the King. From mission 85, only hostile pieces are targets, so your ally's pieces are never targeted. Shielded pieces cannot be targeted. Neutral militia cannot be targeted. |
 | Evolve | 40 base | 26 | Change one of your pieces other than the King into a different type. Choose Pawn, Knight, Bishop, Rook or Queen. |
 | Blitz | 60 | 33 | Take two moves this turn. The move after you use Blitz does not end your turn. The second move does. You can buy and use at most 2 in each game. When both are used, the Armory button reads **Used up**. |
-| Annex | 60 | 34 | Convert an enemy piece, except the King or Queen, that stands on your land, or on a square that touches your land on one of its 4 sides. Shielded pieces cannot be targeted. Neutral militia cannot be targeted. Sea is never owned, so a ship on sea can be annexed only when the sea square touches your land on one of its 4 sides. Only hostile pieces can be annexed, so your ally's pieces cannot be. |
+| Annex | 60 | 34 | Convert an enemy piece, except the King or Queen, that stands on your land, or on a square that touches your land on one of its 4 sides. Shielded pieces cannot be targeted. Neutral militia cannot be targeted. Sea is never owned, so a ship on sea can be annexed only when the sea square touches your land on one of its 4 sides. Only hostile pieces can be annexed, so your ally's pieces cannot be. Annex cannot take a Pawn on your own promotion row. A Pawn moves the way of its owner, so on that row it could never move again. The same check blocks Evolve into a Pawn on that row. |
 
 Each mission lists the powers it sells. A power that a mission does not list is locked there. The Armory shows locked powers with the mission where they unlock.
 
@@ -552,7 +586,9 @@ The Armory opens when a mission has at least one power on sale. Missions 17 to 1
 
 The Armory button stays locked until you have 50 coins at least once in the mission. Once it opens, it stays open for that mission. You can only open it on your own turn. In a two-player game the Armory is open from the first turn. See Two players.
 
-The Armory also sells **Sidestep Orders** for 30 coins. It appears in every Armory. Once you own it, a pawn that has no empty land straight ahead can step sideways onto empty land. It is permanent. Only your pawns get it. It is kept when you win a game, and reset progress clears it.
+The Armory also sells **Sidestep Orders** for 30 coins. It appears in every Armory. Once you own it, a pawn that has no empty land straight ahead can step sideways onto empty land. Only your pawns get it.
+
+Outside a two-player game, Sidestep Orders are saved as soon as you pay. A restart, a lost game, or leaving the battle does not take them back. If the purchase is your last action, **Undo** gives the 30 coins back and removes the saved upgrade. Reset progress clears it. In a two-player game the card reads **For this game.** and nothing is saved.
 
 ## Undo and Hint
 
@@ -669,7 +705,7 @@ Each computer army plans against the others as one opponent. `view` merges the a
 
 ## Saving progress
 
-Progress saves in your browser's `localStorage`, under the key `chessrisk.superpower.v2`. The save holds your username, country, avatar, score, Sidestep Orders, stars, the series score for each mission and your sound settings. If you made a custom country, the save also holds its name and flag. Coins and powers are not saved. The score and Sidestep Orders change only when you win a game. The save is written after every game, win or loss. The board view and camera angle are kept in two more keys, `chesqwest.boardView` and `chesqwest.boardCam`. A save belongs to one browser and one address. `http://localhost:8765` and `http://localhost:8766` have separate saves.
+Progress saves in your browser's `localStorage`, under the key `chessrisk.superpower.v2`. The save holds your username, country, avatar, score, Sidestep Orders, stars, the series score for each mission and your sound settings. If you made a custom country, the save also holds its name and flag. Coins and powers are not saved. The score changes only when you win a game. Sidestep Orders are saved when you buy them, outside a two-player game. The save is written after every game, win or loss. The board view and camera angle are kept in two more keys, `chesqwest.boardView` and `chesqwest.boardCam`. A save belongs to one browser and one address. `http://localhost:8765` and `http://localhost:8766` have separate saves.
 
 **Reset progress** clears stars, score, Sidestep Orders and series scores. It keeps your username, country, avatar and sound settings. The button is on the Settings sheet. See Settings.
 
@@ -694,7 +730,31 @@ Before the coin rework, a save kept your coins and stocked powers between missio
 
 ## Motion
 
-The result screen, the briefing, the How to play cards and the Armory animate. Most of the motion runs only when the system does not ask for reduced motion. See Reduced motion below.
+The result screen, the briefing, the How to play cards, the Armory, the piece moves on the board and the mission films on the map and in the briefing animate. Most of the motion runs only when the system does not ask for reduced motion. See Reduced motion below.
+
+### Piece motion
+
+`superpower/motion.js` holds one table of motions for each piece type. The 3D board (`pieces3d.js`), the flat board (`ui.js`) and the mission films (`story.js`) all read it, so a Knight jumps the same way in each. The four kinds of motion are move, attack, fire and die. The times below are on the board, in milliseconds.
+
+| Piece | Move | Attack | Blow lands after | Fire | Shot lands after | Die |
+|---|---|---|---|---|---|---|
+| Jet | 560 | 680 | 408 | — | — | 820 |
+| Pawn | 360 | 460 | 276 | — | — | 640 |
+| Knight | 470 | 640 | 448 | — | — | 800 |
+| Bishop | 500 | 620 | 384 | — | — | 860 |
+| Rook | 440 | 600 | 384 | — | — | 760 |
+| Queen | 520 | 660 | 396 | — | — | 940 |
+| King | 540 | 720 | 504 | — | — | 1150 |
+| Artillery | 500 | 580 | 371 | 580 | 162 | 760 |
+| Fleet | 580 | 680 | 435 | 600 | 162 | 1050 |
+| Barge | 620 | 700 | 462 | — | — | 980 |
+
+- A blow lands at the time in the "Blow lands after" column. The piece it hits stands still until then.
+- Only Artillery and Fleet fire. A shot lands at the time in the "Shot lands after" column.
+- The 3D board plays these motions only when the 3D models are on. The flat board plays them only when the browser has the Web Animations API (`board.animate`).
+- With reduced motion, no piece plays these motions. On the 3D board, a piece that dies disappears after 380 ms. The gold glow on a winning 3D piece grows in 260 ms instead of 950 ms.
+
+The 3D pieces also have gold trim on the hoops and crown parts, a painted-studio reflection on the body, a soft shadow under each piece, dust while a piece moves, a muzzle flash on a shot, and sparks where a piece is struck. `CQ3D.fire(fromC, fromR, toC, toR)` tells the 3D board that the next shot starts on one square and lands on another. `ui.js` calls it from `beam()`, so the piece that fired makes its fire motion without a step.
 
 ### Result screen
 
@@ -732,12 +792,45 @@ When the system asks for reduced motion (`prefers-reduced-motion: reduce`), the 
 - shows final numbers at once, with no count-up,
 - turns off the slide-in, the glow and the sweep effects. The stylesheet also shortens every remaining animation to one short run,
 - moves 3D pieces straight to their new square, with no slide,
+- plays no piece motion on the 2D or 3D board (see Piece motion),
+- draws each mission film and each theatre's weather as one still frame, 3.2 seconds into the film,
 - still lets you turn the 3D board by dragging it, because that is your own control.
 - does not shake a locked card.
 
 If the setting changes while a result is open, the sparks and counts stop.
 
 Nothing waits for an animation before it lets you act. A button stays clickable while its animation plays.
+
+## Soundtrack
+
+The game plays one Mozart track, "One King Standing". It is cut into three files in `superpower/audio/`. The cue times in `music.js` are seconds inside these files.
+
+- `cq-a.mp3`: the original track from 0 to 95 s.
+- `cq-b.mp3`: the original track from 149 to 208 s. Time in the file is the original time minus 149.
+- `cq-c.mp3`: the original track from 94 to 149 s. Time in the file is the original time minus 94.
+
+`music.js` plays these cues. A cue marked "version" has several parts, and `pick` chooses one.
+
+| Cue | When it plays | Parts (file, seconds) | Volume |
+|---|---|---|---|
+| `title` | Home screen | a, 0 to 51 and 13 to 51, looped | .85 |
+| `map` | Mission map. The version follows the theatre of the next mission to play | land: c 0 to 23, a 84.5 to 94.2, a 13 to 36. sea: a 52 to 84, a 3 to 13. air: a 36 to 51, a 3 to 13, c 0 to 23. mixed: c 23 to 54.5, b 0.5 to 21 | .6 |
+| `build` | Mission start, and two-player start. Then the battle music | Three lifts, one picked by mission number modulo 3: a 50 to 62, a 64 to 76, c 22.5 to 34. A boss: b 23.5 to 38 | .95 |
+| `battle` | The calm battle mood. Low-pass filter at 2600 Hz, fades in over 2.5 s | a 3 to 13, a 13 to 36, a 84.5 to 94.2, c 0 to 23 | .32 |
+| `fight` | The battle mood after the first capture. Low-pass at 5000 Hz | c 23 to 54.5, a 52 to 84 | .38 |
+| `peril` | A visible enemy threatens your King, or the turn limit is fewer than 3 turns away (not on survive missions). Low-pass at 4000 Hz | b 0.5 to 21, a 36 to 51 | .42 |
+| `final` | Enemy pieces are at most 40% of their start count, or one piece, with no fog. Low-pass at 7000 Hz | b 25 to 58 | .42 |
+| `lift` | The next mission, after the wipe. Holds for 1.8 s. Version picked by mission number modulo 2 | a 51.6 to 66, or c 22.5 to 37 | .95 |
+| `win` | A won game. Version: game (a won game of a best-of-3 series that is not yet cleared), clear (a cleared mission), boss (a cleared boss mission) | game: c 38 to 54.5, fades out over 4 s. clear: a 64 to 84, fades out over 4 s. boss: b 25 to 58, fades out over 4 s | .95 |
+| `lose` | A lost game | b 0.5 to 21, fades out over 4 s | .7 |
+
+Rules that apply to the cues:
+
+- The battle mood is checked on every turn. Once a mood starts, it plays for at least 12 seconds before another mood can start.
+- The first tap or key press must happen before sound can start. Browsers block sound until then.
+- A music fault does not stop the game. `music.js` catches its own errors and logs them to the console.
+
+The cue name `battle` is the calm mood. The other three moods are `fight`, `peril` and `final`. `ui.js` picks the mood in `battleMood()`.
 
 ## Tests
 
@@ -797,7 +890,7 @@ The Phase 5 block has five `CONTROL` lines. The full run of the test file has 21
 
 Each objective check has a negative control. A `CONTROL` line passes when the check rejects a wrong value.
 
-They do not check fog, regions, Fortify, Evolve, Blitz, Annex, Sidestep Orders or the Artillery move rules. Fleet shots are checked only in the level 43 walkthrough. The fog rules for Jets are not checked. `levels.test.js` does not load `ui.js`. So the turn loop, the land meter, the colours, the mini board and an ally's sight in the fog are not tested by it. The Hint's move choice is tested. The Hint button is not. The UI tests below load `ui.js`, but they do not test Hint or fog.
+`levels.test.js` does not check fog, regions, Fortify, Evolve, Blitz, Annex, Sidestep Orders or the Artillery move rules. `tests/battle.test.js` covers some of these (see Tests). Fleet shots are checked only in the level 43 walkthrough. The fog rules for Jets are not checked. `levels.test.js` does not load `ui.js`. So the turn loop, the land meter, the colours, the mini board and an ally's sight in the fog are not tested by it. The Hint's move choice is tested. The Hint button is not. The UI tests below load `ui.js`, but they do not test Hint or fog.
 
 Each check prints one line, starting `PASS` or `FAIL`. A failed check prints the reason after `<-`. The last line gives the count, for example `N of M checks passed`. If a check fails, the last line also says how many failed. The process exits with code 1 if any check fails.
 
@@ -879,7 +972,7 @@ The run starts a local server for `superpower/` on a free port. It starts the br
 
 The run checks the motion twice. The first pass uses normal motion. The second pass emulates `prefers-reduced-motion: reduce`.
 
-The test hook `window.CR.resultDelay` overrides the result delay in milliseconds. Use `null` for the default or `0` to show the scorecard immediately. The tests in `tests/battle.test.js` cover the default delay, soundtrack, Evolve rules and View controls. Run them from the `ChessRisk` folder with `node tests/battle.test.js`. The repo has no `package.json`. The file loads the `jsdom` package, unless you set `JSDOM` to the path of a jsdom module.
+The test hook `window.CR.resultDelay` overrides the result delay in milliseconds. Use `null` for the default or `0` to show the scorecard immediately. The tests in `tests/battle.test.js` cover the default delay, soundtrack, Evolve rules, Sidestep Orders saving and Undo, and View controls. Run them from the `ChessRisk` folder with `node tests/battle.test.js`. The repo has no `package.json`. The file loads the `jsdom` package, unless you set `JSDOM` to the path of a jsdom module.
 
 Each check prints one line that starts with `PASS` or `FAIL`. The last line gives the count, for example `N of M browser UI checks passed`. The process exits with code 1 when a check fails. Some checks end in `negative control`. Each one passes when the test rejects a wrong state, such as a disabled button that must not fire. If a negative control fails, the matching check can no longer tell the two states apart.
 
@@ -889,18 +982,20 @@ The file also has a `JSDOM` option. Set `JSDOM` to the path of a jsdom package t
 
 ## Files
 
-- `index.html`: the page. It loads `engine.js`, `data.js`, `music.js`, `lib/three.min.js`, `pieces3d.js`, then `ui.js`. The 3D board uses Three.js. `pieces3d.js` sets `window.CQ3D`, and `ui.js` uses it when it is there. `CQ3D.setFlag` gives it the flag texture for your pieces.
-- `music.js`: the soundtrack player. It plays cues cut from one Mozart track, "One King Standing". Cues: `title` (home, from the first note), `map`, `build` (mission start), `battle` (quiet, low-pass, no voice, loops under the game), `lift` (next mission), `win`, `lose`. `ui.js` calls `MUSIC.play(name)`. The sound switch also mutes the music. Browsers need one tap before sound can start.
-- `audio/`: `cq-a.mp3` is the track from 0 to 95 s. `cq-b.mp3` is the track from 149 to 208 s. The cue times in `music.js` are seconds inside these files. The full track is `../soundtrack/00-main.mp3`. To change a cue, edit its times in `CUES`.
+- `index.html`: the page. It loads `engine.js`, `data.js`, `music.js`, `motion.js`, `story.js`, `lib/three.min.js`, `pieces3d.js`, then `ui.js`. The 3D board uses Three.js. `pieces3d.js` sets `window.CQ3D`, and `ui.js` uses it when it is there. `CQ3D.setFlag` gives it the flag texture for your pieces. `CQ3D.fire` is covered under Piece motion.
+- `motion.js`: the table of motions for each piece type. The 3D board, the flat board and the films all read it. See Piece motion.
+- `story.js`: the mission films, the weather on each theatre band and the marching column. See Films, weather and the column.
+- `music.js`: the soundtrack player. It plays the cues in the Soundtrack section. `ui.js` calls `MUSIC.play(name)`, `MUSIC.mood(name)` and `MUSIC.sync()`. The sound switch on the home screen also mutes the music. Browsers need one tap before sound can start.
+- `audio/`: `cq-a.mp3`, `cq-b.mp3` and `cq-c.mp3`. They are the three parts of the track, and their times are listed in the Soundtrack section. The full track is `../soundtrack/00-main.mp3`. To change a cue, edit its parts in `CUES` in `music.js`.
 - `engine.js`: rules, territory, income, ports, ice, Jets, clouds, radar towers, teams and extra armies, win checks, the computer's search, the Hint's move choice (`hintMove`) and the end of a two-player round (`closeDuel`). It has no DOM code.
 - `data.js`: the 100 missions, all built, the powers, the tutorial steps, and the four two-player boards (`DUELS`).
 - `ui.js`: screens, the country editor, the mission map, the board, turns, the Armory, fog, coach marks, results, two-player games, the motion, and the save.
 - `style.css`: the styles. The sky theme is `.th-sky` in the palette section. The cloud and tower markers are at the end of the file. The violet, orange and teal styles are just above the mission map styles, which are the last section, from `Mission map: the journey` to the end of the file.
 - `img/map/`: the 15 theatre backdrops for the mission map, `act01.webp` to `act15.webp`. See The mission map.
 - `../art/map/`: the art brief (`BRIEF.md`) and the source PNGs. This folder is not served. It sits outside the web root.
-- `sw.js`: the service worker. `ui.js` registers it. Its cache name is `cq-v29`, in the constant `V`. It precaches the game files, `pieces3d.js`, `lib/three.min.js`, the 15 images in `img/map/`, the two audio files, the manifest, the two home-screen icons and the four files in `img/ui/`. Audio is cache first. Other requests are network first, with the cache as the offline fallback. Bump `V` when a file changes.
+- `sw.js`: the service worker. `ui.js` registers it. Its cache name is `cq-v30`, in the constant `V`. It precaches the game files, including `motion.js` and `story.js`, `pieces3d.js`, `lib/three.min.js`, the 15 images in `img/map/`, the three audio files, the manifest, the two home-screen icons and the four files in `img/ui/`. Audio is cache first. Other requests are network first, with the cache as the offline fallback. Bump `V` when a file changes.
 - `img/ui/`: the art for the home screen and the menus. `home-key-art.webp` is the home background. `logo.webp` and `logo.svg` are the home logo. `menu-icons.webp` is a sprite sheet for the icons on the pause menu, the home icon bar and the Settings sheet.
-- `manifest.webmanifest` and the icon files: home screen install.
+- `manifest.webmanifest` and the icon files: home screen install. The manifest links `icon-192.png?v=2` and `icon-512.png?v=2`. `index.html` links `apple-touch-icon.png?v=2`. The browser tab icon is an inline SVG in `index.html`: a red disc with a dark piece. Change the `?v=` number when you change an icon file, so browsers load the new copy.
 - `bg/`: one background image per theme name in `data.js` (meadow, desert, forest, alpine, steppe, world, sky).
 - `../tests/levels.test.js`: the rules and level tests.
 - `../tests/ui.test.js`: the browser tests for the screens. See UI tests.
@@ -1078,6 +1173,7 @@ Run the tests from the project folder with `node tests/levels.test.js`. The per-
 
 ## Common problems
 
+- **The mission films on the map and in the briefing do not move.** Your system asks for reduced motion. Each film shows one still frame. See Reduced motion.
 - **The service worker does not register.** Open the game through the server, not from a file on disk. `ui.js` skips the service worker on `file:`.
 - **The toast says "Drag the map sideways to see all of it."** The board is wider than the space around it. Drag the board sideways.
 - **A red ring on a square with no piece.** A hidden enemy piece is there. One of your pieces can capture it. See Fog of war.

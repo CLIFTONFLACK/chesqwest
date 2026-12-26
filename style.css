@@ -241,6 +241,10 @@ small { color: var(--muted); }
 .board[data-view="2d"] .cell.pc { padding: calc(var(--cs) * .017); }
 .cell.pc.mover { z-index: 3; }
 .cell.pc.dead { opacity: 0; transform: translate(calc(var(--x) * var(--cs)), calc(var(--y) * var(--cs))) scale(.3); transition: transform .35s, opacity .3s; z-index: 1; }
+/* a token that plays a motion (ui.js, playToken) moves by itself, so its square must not slide or fade as well */
+.board[data-view="2d"] .cell.pc.acting { transition: none; z-index: 5; }
+.board[data-view="2d"] .cell.pc.dead.acting { opacity: 1; z-index: 1; transform: translate(calc(var(--x) * var(--cs)), calc(var(--y) * var(--cs))); }
+.board[data-view="2d"] .cell.pc.acting::after { display: none; }
 .cell.pc.spawn .disc { animation: spawn .5s cubic-bezier(.3,1.5,.5,1); }
 .cell.pc.flash .disc { animation: flash .7s; }
 .cell.pc.sel .disc { box-shadow: 0 0 0 3px #fff, 0 0 18px 4px rgba(255,255,255,.55), 0 3px 0 rgba(0,0,0,.35); transform: translateY(-2px) scale(1.06); }
@@ -778,15 +782,18 @@ input[aria-invalid="true"] { border-color: var(--foe); }
 
 /* ---------- energetic mission briefing ---------- */
 #modal-body[data-kind="brief"] { height: min(740px, 100%); }
-.bhero { position: relative; flex: 0 0 40%; min-height: 230px; margin: -20px -20px 16px; border-radius: 20px 20px 0 0; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; padding: 14px 18px 12px;
+.bhero { position: relative; flex: 0 0 47%; min-height: 270px; margin: -20px -20px 16px; border-radius: 20px 20px 0 0; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; padding: 14px 18px 12px;
   background-image: linear-gradient(180deg, rgba(9,19,28,.15) 0%, rgba(9,19,28,.1) 40%, rgba(9,19,28,.92) 100%), var(--scene); background-size: cover; background-position: center 65%; }
 .bhero::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: linear-gradient(90deg, var(--me), #ffd24a, var(--foe)); }
 @media (prefers-reduced-motion: no-preference) { .bhero { animation: herozoom 7s ease-out both; background-size: 112%; } }
 @keyframes herozoom { from { background-size: 125%; } to { background-size: 112%; } }
 .bh-num { display: inline-block; font: 900 22px/1 var(--display); letter-spacing: .22em; text-transform: uppercase; background: var(--me); color: var(--me-ink); padding: 6px 12px 5px; border-radius: 6px; transform: skewX(-10deg); box-shadow: 0 4px 14px rgba(0,0,0,.4); }
 .bh-num small { font-size: 14px; opacity: .7; letter-spacing: .1em; }
-.bh-bot { position: relative; }
-.bhero .bname { font: 900 clamp(54px, 15vw, 84px)/.88 var(--display); text-transform: uppercase; font-style: italic; letter-spacing: -.005em; margin: 0 0 6px; color: #fff; text-shadow: 0 4px 0 rgba(0,0,0,.45), 0 0 30px rgba(0,0,0,.55); transform: skewX(-6deg); transform-origin: left bottom; animation: heroin .5s .05s both cubic-bezier(.2,1.2,.4,1); }
+.bh-bot, .bh-top { position: relative; z-index: 1; }
+/* the mission film behind the title, drawn by story.js */
+.bfilm { position: absolute; inset: 0; width: 100%; height: 100%; }
+.bhero::before { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(180deg, rgba(9,19,28,.3) 0%, rgba(9,19,28,0) 22%, rgba(9,19,28,0) 52%, rgba(9,19,28,.93) 82%); pointer-events: none; }
+.bhero .bname { font: 900 clamp(34px, 9.4vw, 60px)/.9 var(--display); text-transform: uppercase; font-style: italic; letter-spacing: -.005em; margin: 0 0 6px; color: #fff; text-shadow: 0 4px 0 rgba(0,0,0,.45), 0 0 30px rgba(0,0,0,.55); transform: skewX(-6deg); transform-origin: left bottom; animation: heroin .5s .05s both cubic-bezier(.2,1.2,.4,1); }
 .bvs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0 0 8px; color: #fff; text-shadow: 0 2px 6px rgba(0,0,0,.75); }
 .bvs span { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
 .bvs svg.flag { flex: none; width: 30px; height: 20px; border-radius: 3px; box-shadow: 0 0 0 1px #ffffff66; }
@@ -991,6 +998,8 @@ input[aria-invalid="true"] { border-color: var(--foe); }
 .theatre .thead b { grid-column: 1; font: 800 24px/1.05 var(--display); letter-spacing: .05em; text-transform: uppercase; color: #f1ead6; text-shadow: 0 2px 0 rgba(0,0,0,.6); }
 .theatre .thead span { grid-column: 1; font-size: 12px; color: #c9c3ae; }
 .theatre .thead em { grid-column: 2; grid-row: 1 / span 2; align-self: center; font: 700 13px/1 var(--mono); font-style: normal; color: #14170f; background: var(--dom); padding: 6px 9px; border-radius: 4px; }
+/* the films, the weather and the marching column, drawn by story.js: over the road, under the badges */
+.mapfilm { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; cursor: pointer; }
 .lane { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; overflow: visible; }
 .lane path { fill: none; stroke: rgba(235,226,190,.55); stroke-width: 5; stroke-dasharray: 2 9; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .lane path.done { stroke: #e0b84f; stroke-width: 6; stroke-dasharray: none; filter: drop-shadow(0 0 4px rgba(224,184,79,.55)); }

@@ -109,6 +109,7 @@ function applyColor() {
   const flag = 'data:image/svg+xml,' + encodeURIComponent(flagSVG(nation.code));
   r.setProperty('--me-flag', 'url("' + flag + '")');
   window.CQ3D?.setFlag?.(flag);
+  STORY?.setup(PSVG, { 1: s.c });
 }
 function starPath(cx, cy, R, r) { let d = ''; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r : R; d += (i ? 'L' : 'M') + (cx + q * Math.cos(a)).toFixed(1) + ' ' + (cy + q * Math.sin(a)).toFixed(1); } return d + 'Z'; }
 function flagSVG(code, custom = P.nation.flag) {
@@ -218,7 +219,10 @@ const CITY_SVG = '<svg viewBox="0 0 100 100"><path d="M14 82V46h16V32h16V20h16v1
 
 /* ---------- audio ---------- */
 /* music.js plays the soundtrack. If it fails to load, the game runs on with silent stand-ins. */
-if (typeof MUSIC === 'undefined') window.MUSIC = { play() {}, ensureBattle() {}, sync() {}, locked: () => false, muted: null };
+if (typeof MUSIC === 'undefined') window.MUSIC = { play() {}, ensureBattle() {}, sync() {}, mood() {}, locked: () => false, muted: null };
+/* The same for the motion table and the mission stories: without them the pieces slide and the map stands still. */
+if (typeof MOTION === 'undefined') window.MOTION = null;
+if (typeof STORY === 'undefined') window.STORY = null;
 let AC = null, BUS = null, NBUF = null;
 /* master bus: gentle compressor into a short echo tail for a big, cinematic feel */
 function bus() {
@@ -300,7 +304,7 @@ let S = null;               // current battle
 function show(id) {
   $$('.screen').forEach(s => { const off = s.id !== id; s.classList.toggle('hidden', off); s.inert = off; s.setAttribute('aria-hidden', off ? 'true' : 'false'); if (!off) { s.classList.remove('enter'); void s.offsetWidth; s.classList.add('enter'); } });
   if (id !== 'scr-game') { hideCoach(); if (capEl) { capEl.remove(); capEl = null; } }
-  if (id === 'scr-title') MUSIC.play('title'); else if (id === 'scr-map') MUSIC.play('map');
+  if (id === 'scr-title') MUSIC.play('title'); else if (id === 'scr-map') { MUSIC.play('map'); STORY?.wake(); }
 }
 let modalKind = '';
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -420,16 +424,36 @@ function caption(title, sub, opts) {
 }
 
 /* Full-screen wipe between stages. cb runs while the screen is covered. */
+/* What the soundtrack needs to know to choose its part: the mission that starts or runs, and on the map the theatre you have reached. */
+let songL = null;
+function songInfo() {
+  if (!$('#scr-map').classList.contains('hidden')) {
+    const next = LEVELS.find((_, i) => !(P.stars[i] > 0)) || LEVELS[LEVELS.length - 1];
+    return { n: next.n, domain: ACTS[next.act - 1].domain };
+  }
+  const L = songL || LEVELS[0], sr = S && !S.pvp && P.series[S.li];
+  return { n: L.n || 0, boss: L.slot === 7 || L.n === 100, clear: !!S && (S.pvp || L.bo !== 3 || (sr ? sr.w : 0) >= 1), domain: L.act ? ACTS[L.act - 1].domain : 'land' };
+}
+/* The feel of the battle, from what the player can see. A King that only a hidden enemy threatens does not change the music. */
+function battleMood() {
+  const { st, L } = S;
+  const threat = [1, 2, 4, 5].filter(foeOf).some(s => genAll(st, s).some(m => m.k > 0 && st.B[m.t] === me() * 10 + 6 && !(L.fog && !visible(m.f))));
+  if (threat || (L.maxRounds && !L.survive && L.maxRounds - S.round < 3)) return 'peril';
+  const foes = Array.from(st.B).filter(v => v && foeOf(sideOf(v))).length;
+  if (!L.fog && foes <= Math.max(1, S.foes0 * .4)) return 'final';
+  return S.taken ? 'fight' : 'battle';
+}
 function curtain(eyebrow, title, cb, opts) {
   opts = opts || {};
   const el = h('div', 'curtain' + (opts.cls ? ' ' + opts.cls : ''));
   el.innerHTML = '<div class="ctin"><div class="eyebrow">' + eyebrow + '</div><h2>' + title + '</h2><div class="ld-bar"><b style="animation-duration:' + (420 + (opts.hold || 650)) + 'ms"></b></div></div>';
   document.body.appendChild(el); sfx('whoosh');
+  if (opts.L) songL = opts.L;
   if (opts.music) MUSIC.play(opts.music);
   setTimeout(() => { try { cb && cb(); } finally { setTimeout(() => el.classList.add('out'), opts.hold || 650); setTimeout(() => el.remove(), (opts.hold || 650) + 450); } }, 420);
 }
 /* Short loading screen between screens: spinning ring around a pawn, a progress bar and a tip. */
-const TIPS = ['Pawns strike diagonally.', 'Claim land to earn more coins.', 'Cities pay income every turn.', 'Spend coins in the Armory.', 'Protect your King.', 'An amber ! marks a piece in danger.'];
+const TIPS = ['Pawns strike diagonally.', 'Claim land to earn more coins.', 'Cities pay income every turn.', 'Spend coins in the Armory.', 'Protect your King.', 'An amber ! marks a piece under threat.'];
 let tipN = 0;
 function loader(cb, ms) {
   if (document.querySelector('.loader')) return;
@@ -522,7 +546,7 @@ function renderMap() {
   const ROW = 126, TOP = 120, FOOT = 100; /* pixels: row spacing, banner height, space under the first badge */
   const firstOpen = LEVELS.findIndex((_, i) => !(P.stars[i] > 0)); /* the mission the player should play next */
   const here = firstOpen; /* -1 once every mission is cleared: no marker, no pulse */
-  const theatres = [];
+  const theatres = [], films = []; /* films = what story.js draws in each theatre */
   ACTS.forEach(A => {
     const inAct = LEVELS.filter(x => x.act === A.n);
     const sec = h('section', 'theatre ' + A.domain + (A.playable ? '' : ' soon')); sec.setAttribute('aria-label', 'Theatre ' + A.n + ': ' + A.name);
@@ -553,9 +577,14 @@ function renderMap() {
       node.onclick = () => { sfx('ui'); openBriefing(i); };
       sec.appendChild(node);
     });
+    films.push({ sec, act: A.n, fresh: inAct.some(L => L.n - 1 === P.justUnlocked), missions: inAct.map((L, k) => {
+      const i = L.n - 1;
+      return { n: L.n, x: pts[k].x, y: pts[k].y, open: i === 0 || P.stars[i - 1] > 0, done: P.stars[i] > 0, next: i === here };
+    }) });
     theatres.push(sec);
   });
   theatres.reverse().forEach(s => box.appendChild(s)); /* newest theatre on top */
+  STORY?.map(films, i => { sfx('ui'); openBriefing(i); });
   setTimeout(() => { const t = box.querySelector('.node.next') || box.querySelector('.node.done'); if (t && P.justUnlocked == null) t.scrollIntoView({ block: 'center' }); }, 80);
   if (P.justUnlocked != null) { const ju = P.justUnlocked; P.justUnlocked = null; setTimeout(() => { const c = box.querySelector('[data-i="' + ju + '"]'); if (c) { c.scrollIntoView({ block: 'center', behavior: 'smooth' }); sfx('coin'); } }, 500); }
   const done = cleared >= LEVELS.length;
@@ -583,8 +612,9 @@ function renderBrief() {
   }
   const nxt = p < tot - 1 ? '<button class="btn primary" data-act="brief-next">Next</button>' : '<button class="btn primary" data-act="deploy" data-i="' + BR.i + '">Deploy</button>';
   const bk = p === 0 ? '<button class="btn ghost" data-act="close">Back</button>' : '<button class="btn ghost" data-act="brief-back">Back</button>';
-  openModal('<div class="brief"><div class="bhero" data-theme="' + L.theme + '"><div class="bh-top"><span class="bh-num">Mission ' + (L.n < 10 ? '0' : '') + L.n + '<small> / ' + TOTAL_LEVELS + '</small></span></div>' + '<div class="bh-bot">' + vsLine(L) + '<h2 class="bname">' + L.name + '</h2><div class="bsub">' + L.sub + '</div>' + dots + '</div></div>' + body +
+  openModal('<div class="brief"><div class="bhero" data-theme="' + L.theme + '"><canvas class="bfilm" aria-hidden="true"></canvas><div class="bh-top"><span class="bh-num">Mission ' + (L.n < 10 ? '0' : '') + L.n + '<small> / ' + TOTAL_LEVELS + '</small></span></div>' + '<div class="bh-bot">' + vsLine(L) + '<h2 class="bname">' + L.name + '</h2><div class="bsub">' + L.sub + '</div>' + dots + '</div></div>' + body +
     '<div class="row">' + bk + nxt + '</div></div>', 'brief');
+  STORY?.brief($('.bfilm'), L.n, L.act);
   if (p === 2) startModalCounts(120, 80);
 }
 
@@ -745,7 +775,9 @@ function startBattle(i, opt) {
     danger: pvp || L.tier <= 3, nodes: new Map(), regHL: -1, cs: 48, spawn: new Set(),
     tut: { on: !pvp && (!!(opt && opt.dev) || !(P.stars[i] > 0) && !((P.series[i] || {}).w || (P.series[i] || {}).l)), i: 0, vis: false }
   };
+  S.foes0 = Array.from(st.B).filter(v => v && foeOf(sideOf(v))).length; /* how many enemies there were, for the music */
   if (pvp) S.bank = { 1: purse(), 2: purse() }; else DEV = { coins: 0, inv: {} };
+  songL = L;
   buildBoard();
   show('scr-game');
   MUSIC.ensureBattle();
@@ -775,7 +807,7 @@ function openDuels() {
 function startDuel(i, first) {
   if (S) S.leaving = true;
   Object.assign(DUEL, { i, first });
-  curtain('Two players', DUELS[i].name, () => { closeModal(); S = null; startBattle(i, { pvp: true }); }, { music: 'build' });
+  curtain('Two players', DUELS[i].name, () => { closeModal(); S = null; startBattle(i, { pvp: true }); }, { music: 'build', L: DUELS[i] });
 }
 
 /* Hands the turn to the other player. The round closes when both have moved. */
@@ -1061,7 +1093,7 @@ function render() {
   }
   labelSquares();
   // pieces
-  const dng = dangerSet(), seen = new Set();
+  const dng = dangerSet(), seen = new Set(), flat = $('#board').dataset.view !== '3d' && motionOn(), went = new Map();
   if (dng.size && !S.pvp && !P.seenThreat && !(S.tut && S.tut.on)) { P.seenThreat = true; save(); toast('An amber ! marks a piece the enemy can capture next turn. Tap Threats to turn this off.', 'gold'); }
   for (let i = 0; i < st.N; i++) {
     const v = st.B[i];
@@ -1089,15 +1121,34 @@ function render() {
     if (s === me() && dng.has(i)) n.classList.add('danger');
     if (S.last && S.last[1] === i) n.classList.add('mover');
     if (S.sel === i) n.classList.add('sel');
+    const dx = i % W - n.style.getPropertyValue('--x'), dy = ((i / W) | 0) - n.style.getPropertyValue('--y');
     n.style.setProperty('--x', i % W); n.style.setProperty('--y', (i / W) | 0);
+    if (flat && (dx || dy) && !n.classList.contains('fog')) went.set(i, { n, t, dx, dy });
   }
+  const shot = shotAt; shotAt = null;
   for (const [id, n] of S.nodes) {
-    if (!seen.has(id)) { S.nodes.delete(id); n.classList.add('dead'); setTimeout(() => n.remove(), 380); }
+    if (seen.has(id)) continue;
+    S.nodes.delete(id); n.classList.add('dead');
+    let stay = 380;
+    if (flat && !n.classList.contains('fog')) {
+      const at = n.style.getPropertyValue('--y') * W + +n.style.getPropertyValue('--x'), by = went.get(at), t = +n.dataset.t;
+      let dx = 0, dy = 1, wait = 0;
+      if (by) { by.hit = true; dx = by.dx; dy = by.dy; wait = MOTION.hit(by.t, 'attack'); }
+      else if (shot && shot.t === at) {
+        const gun = S.nodes.get(st.ID[shot.f]), type = typeOf(st.B[shot.f]);
+        dx = at % W - shot.f % W; dy = ((at / W) | 0) - ((shot.f / W) | 0); wait = MOTION.hit(type, 'fire');
+        if (gun) playToken(gun, type, 'fire', dx, dy);
+      }
+      stay = playToken(n, t, 'die', dx, dy, wait);
+    }
+    setTimeout(() => n.remove(), stay);
   }
+  went.forEach(m => playToken(m.n, m.t, m.hit ? 'attack' : 'move', m.dx, m.dy));
   renderMarkers();
   hud();
   if (S.tut && S.tut.vis) placeCoach();
   if (typeof window.CQ3D?.sync === 'function') window.CQ3D.sync();
+  if (!S.over && !S.busy) MUSIC.mood(battleMood());
 }
 
 /* Names of the armies, for labels and the status line. Side 4 is teal when it is your ally and violet when it is not. */
@@ -1248,12 +1299,40 @@ function fxEl(i, cls, html, ms) {
 }
 function popup(i, text, cls) { fxEl(i, 'pop ' + (cls || ''), '<span>' + text + '</span>', 1200); }
 function boom(i) { fxEl(i, 'boom', '', 650); }
+/* True when the pieces play the motions of motion.js: the 3D models, or the flat tokens in a browser that can animate them. */
+function motionOn() {
+  const board = $('#board');
+  return !!MOTION && !reducedMotion.matches && (board.dataset.view === '3d' ? board.dataset.models === 'on' : typeof board.animate === 'function');
+}
+/* Milliseconds until the blow of a move lands: 0 without motion. type = the kind of piece that strikes. */
+const hitTime = (type, act = 'attack') => motionOn() ? MOTION.hit(type, act) : 0;
+function onHit(ms, fn) { if (ms > 0) setTimeout(battleStep(fn), ms); else fn(); }
+
+/* The flat board, seen from above: the same poses as the 3D models, turned into a transform of the round token.
+   dx, dy = the journey in squares. Going up looks like coming nearer, and falling over makes the token thin. */
+function playToken(node, type, act, dx, dy, delay) {
+  const disc = node.firstElementChild, ms = MOTION.ms(type, act), far = Math.hypot(dx, dy) || 1, fx = dx / far, fy = dy / far, cs = S.cs, frames = [];
+  const travels = act === 'move' || act === 'attack', steps = 24;
+  for (let i = 0; i <= steps; i++) {
+    const q = MOTION.pose(type, act, i / steps), back = travels ? 1 - q.p : 0;
+    const x = (-dx * back + fx * q.d - fy * q.l) * cs, y = (-dy * back + fy * q.d + fx * q.l) * cs;
+    const size = q.k * (1 + q.z * (q.z > 0 ? .34 : .7)), thin = Math.max(.24, Math.abs(Math.cos(q.pitch)));
+    frames.push({ transform: 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px) rotate(' + (q.yaw + q.roll * .7).toFixed(3) + 'rad) scale(' + (size * q.w).toFixed(3) + ',' + (size * thin * q.w).toFixed(3) + ')', opacity: q.o });
+  }
+  node.classList.add('acting');
+  const run = disc.animate(frames, { duration: ms, delay: delay || 0, fill: 'both' });
+  if (act !== 'die') run.onfinish = run.oncancel = () => { if (!node.classList.contains('dead')) node.classList.remove('acting'); if (run.playState === 'finished') run.cancel(); };
+  return ms + (delay || 0);
+}
+let shotAt = null; /* the shot that render() must show next */
 function beam(f, t) {
   const a = cellXY(f), b = cellXY(t), cs = S.cs;
   const x1 = (a.c + .5) * cs, y1 = (a.r + .5) * cs, x2 = (b.c + .5) * cs, y2 = (b.r + .5) * cs;
   const e = h('div', 'beam');
   e.style.cssText = 'left:' + x1 + 'px;top:' + y1 + 'px;width:' + Math.hypot(x2 - x1, y2 - y1) + 'px;transform:rotate(' + Math.atan2(y2 - y1, x2 - x1) + 'rad)';
   $('#fx-layer').appendChild(e); setTimeout(() => e.remove(), 500); setTimeout(() => boom(t), 160);
+  shotAt = { f, t };
+  window.CQ3D?.fire?.(a.c, a.r, b.c, b.r);
 }
 function award(n, i, label) {
   if (n <= 0) return;
@@ -1327,7 +1406,7 @@ function undo() {
   st.B = u.B; st.ID = u.ID; st.OW = u.OW; st.SH = u.SH; st.TR = u.TR; st.IC = u.IC; st.nextId = u.nextId; st.sidestep = u.ss; S.turn = u.turn; S.bank = u.bank; S.trail.length = u.trail;
   S.wallet = u.wallet; S.earned = u.earned; S.inv = u.inv; S.lost = u.lost; S.powerUsed = u.powerUsed; S.extra = u.extra; S.last = u.last; S.round = u.round; S.hold = u.hold; S.fallenKing = u.fallenKing;
   S.sel = -1; S.moves = []; S.mode = null; S.tgts = []; S.hint = null;
-  sfx('ui'); render();
+  keepSidestep(); sfx('ui'); render();
 }
 
 function playerMove(m) {
@@ -1339,8 +1418,14 @@ function playerMove(m) {
   S.trail.push(seenKey(st));
   rememberFallenKing(res.cap, m.t);
   if (m.k === 2) { beam(m.f, m.t); sfx('shot'); }
-  else sfx(res.cap ? 'cap' : 'move');
-  if (res.cap) { award(PTS[typeOf(res.cap)], m.t, NAMES[typeOf(res.cap)]); if (res.cap % 10 !== 6) boom(m.t); }
+  else if (!res.cap) sfx('move');
+  /* the coins count at once, the bang waits for the blow */
+  const striker = typeOf(st.B[m.k === 2 ? m.f : m.t]), blow = res.cap ? hitTime(res.promoted ? 1 : striker, m.k === 2 ? 'fire' : 'attack') : 0;
+  if (res.cap) {
+    S.taken = true;
+    award(PTS[typeOf(res.cap)], m.t, NAMES[typeOf(res.cap)]);
+    if (m.k !== 2) onHit(blow, () => { sfx('cap'); if (res.cap % 10 !== 6) boom(m.t); });
+  }
   if (!res.shoot && st.TR[m.t] === 0 && prevOwn !== mine && st.OW[m.t] === mine) {
     setTimeout(battleStep(() => award(prevOwn ? 3 : 2, m.t, 'claim')), res.cap ? 350 : 0);
   }
@@ -1348,7 +1433,7 @@ function playerMove(m) {
   S.last = [m.f, m.t];
   render();
   tutEvent('move', { from: m.f, to: m.t, cap: res.cap });
-  setTimeout(battleStep(afterPlayerAction), 420);
+  setTimeout(battleStep(afterPlayerAction), Math.max(420, blow + 60));
 }
 function afterPlayerAction() {
   if (!S || S.over) return;
@@ -1388,11 +1473,16 @@ function aiStep(k) {
   const hid = !!L.fog && isFoe(st, side) && !visible(mv.k === 2 ? mv.f : mv.t); /* worked out before the move, while your spotters are still alive */
   const res = apply(st, mv);
   rememberFallenKing(res.cap, mv.t);
-  if (mv.k === 2) { if (!hid) beam(mv.f, mv.t); sfx(hid ? 'move' : 'shot'); } else sfx(hid ? 'move' : res.cap ? 'cap' : 'move');
-  if (res.cap) { if (sideOf(res.cap) === 1) S.lost++; if (res.cap % 10 !== 6 && !hid) boom(mv.t); }
+  if (mv.k === 2) { if (!hid) beam(mv.f, mv.t); sfx(hid ? 'move' : 'shot'); } else if (hid || !res.cap) sfx('move');
+  const blow = res.cap && !hid ? hitTime(res.promoted ? 1 : typeOf(st.B[mv.k === 2 ? mv.f : mv.t]), mv.k === 2 ? 'fire' : 'attack') : 0;
+  if (res.cap) {
+    S.taken = true;
+    if (sideOf(res.cap) === 1) S.lost++;
+    if (!hid && mv.k !== 2) onHit(blow, () => { sfx('cap'); if (res.cap % 10 !== 6) boom(mv.t); });
+  }
   S.last = hid ? null : [mv.f, mv.t];
   render();
-  setTimeout(battleStep(() => aiStep(k + 1)), 450);
+  setTimeout(battleStep(() => aiStep(k + 1)), Math.max(450, blow + 60));
 }
 function endEnemy() {
   if (!S || S.over) return;
@@ -1460,7 +1550,7 @@ function powerTargets(k) {
     else if (k === 'fortify') { if (s === mine && !st.SH[i]) out.push(i); }
     else if (k === 'airstrike') { if (v && foeOf(s) && t !== 6 && !st.SH[i] && shown(i)) out.push(i); }
     else if (k === 'mobilize') { if (s === mine && t !== 6 && st.TR[i] === 0) out.push(i); }
-    else if (k === 'annex') { if (v && foeOf(s) && t !== 6 && t !== 5 && !st.SH[i] && inAnnexReach(st, i, mine) && shown(i)) out.push(i); }
+    else if (k === 'annex') { if (v && foeOf(s) && t !== 6 && t !== 5 && !(t === 1 && evolveBlocked(i, 1)) && !st.SH[i] && inAnnexReach(st, i, mine) && shown(i)) out.push(i); }
   }
   return out;
 }
@@ -1559,9 +1649,11 @@ function openShop(purchase = '') {
   tutEvent('armory-open'); tutShow();
 }
 const SS_COST = 30;
+/* Outside a two-player game Sidestep Orders stays yours, so it is saved when you pay, not when you win. Undo gives the coins back and takes it away again. */
+function keepSidestep() { if (!S.pvp) { P.sidestep = S.st.sidestep[1]; save(); } }
 function buySS() {
   if (S.st.sidestep[me()] || S.wallet < SS_COST) return;
-  dropRivalUndo(); S.wallet -= SS_COST; S.st.sidestep[me()] = 1; sfx('coin'); hud(); openShopKeep('sidestep'); toast('Sidestep Orders bought. Blocked pawns can step sideways.');
+  dropRivalUndo(); S.wallet -= SS_COST; S.st.sidestep[me()] = 1; keepSidestep(); sfx('coin'); hud(); openShopKeep('sidestep'); toast('Sidestep Orders bought. Blocked pawns can step sideways.');
 }
 function buy(k) {
   const p = POWERS[k];
@@ -1725,7 +1817,6 @@ function endBattle(w, why) {
     rows = rewards.map(([label, amount, cls], i) =>
       '<div class="rrow ' + cls + '" style="--i:' + i + '"><span>' + label + '</span><b>' + amount + '</b></div>').join('');
     P.points = total;
-    if (S.st.sidestep[1]) P.sidestep = 1;
     if (cleared) { P.stars[S.li] = Math.max(P.stars[S.li] || 0, sr.best || 1); }
     if (!cleared) sfx('win');
   } else {
@@ -2061,7 +2152,7 @@ function wire() {
     }
     if (a === 'close') { closeModal(); if (S && S.tut) tutShow(); }
     else if (a === 'resume') resumeBattle();
-    else if (a === 'deploy') { const i = +b.dataset.i, L = LEVELS[i]; curtain('Mission ' + L.n, L.name, () => startBattle(i), { music: 'build' }); }
+    else if (a === 'deploy') { const i = +b.dataset.i, L = LEVELS[i]; curtain('Mission ' + L.n, L.name, () => startBattle(i), { music: 'build', L }); }
     else if (a === 'buy') buy(b.dataset.p);
     else if (a === 'arm-evolve') buy('mobilize');
     else if (a === 'evolve-piece' && modalKind === 'evolve') applyPower('mobilize', +b.dataset.i, +b.dataset.t);
@@ -2076,7 +2167,7 @@ function wire() {
     else if (a === 'retry') {
       const restart = () => {
         const i = S.li, L = LEVELS[i], sr = P.series[i] || { w: 0, l: 0 };
-        curtain('Mission ' + L.n + ' &middot; ' + L.name, L.bo === 3 ? 'Game ' + (sr.w + sr.l + 1) + ' of 3' : 'Try again', () => { closeModal(); S = null; startBattle(i); }, { music: 'build' });
+        curtain('Mission ' + L.n + ' &middot; ' + L.name, L.bo === 3 ? 'Game ' + (sr.w + sr.l + 1) + ' of 3' : 'Try again', () => { closeModal(); S = null; startBattle(i); }, { music: 'build', L });
       };
       /* From the pause menu, Back returns to it; from the result sheet there is nothing to go back to. */
       openCountryPicker('Restart mission', restart, { leave: true, cancel: modalKind === 'pause' ? () => openMenu('retry') : null });
@@ -2178,6 +2269,7 @@ $('#btn-install').onclick = installApp; syncInstallBtn();
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
 
 MUSIC.muted = () => !!P.musicMuted;
+MUSIC.info = songInfo;
 load();
 P.musicMuted ??= P.muted;
 applyColor(); wire(); renderTitle(); show('scr-title');

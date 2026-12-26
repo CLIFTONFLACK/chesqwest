@@ -140,7 +140,7 @@ const LEVELS = [
     brief: 'You have one more pawn, but this enemy plays carefully. Do not give away pawns for free.',
     goal: 'Plant your flag on the top row, or capture every enemy pawn.', goalShort: 'Reach the top row, or capture all enemy pawns.',
     news: [{ k: 'hint', t: 'Sharper enemy', d: 'This enemy rarely gives pawns away. Use Hint when you are unsure.' }],
-    steps: [{ a: '#obj', title: 'Careful now', t: 'Count attackers and defenders before you step forward. Tap Danger to see what the enemy can take.', w: 'next' }]
+    steps: [{ a: '#obj', title: 'Careful now', t: 'Count attackers and defenders before you step forward. Tap Threats to see what the enemy can take.', w: 'next' }]
   }),
   mk(6, {
     name: 'Outnumbered', sub: 'Four against five',
