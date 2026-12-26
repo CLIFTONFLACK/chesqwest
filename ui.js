@@ -113,12 +113,14 @@ function applyColor() {
   STORY?.setup(PSVG, { 1: s.c }, a);
 }
 /* The two colours a home-made country puts on its pieces: its accent first, then the flag colour that is furthest from it.
-   Ivory and near black are the bodies, so a colour close to white is only used when nothing else is left. */
+   Ivory and near black are the bodies, so a colour close to white is only used when nothing else is left.
+   The first colour is never pale, because it is the outer band on an ivory piece: a flag with only pale colours gets steel. */
 function flagPair(flag) {
   const colours = [...new Set(flag.emblem === 'none' ? flag.colours : [...flag.colours, flag.emblemColour])], a = flagAccent(flag).c;
   const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
   const far = c => rgb(c).reduce((sum, v, i) => sum + Math.abs(v - rgb(a)[i]), 0) * (Math.min(...rgb(c)) > 200 ? .5 : 1);
-  return [a, colours.filter(c => c !== a).sort((x, y) => far(y) - far(x))[0] || a];
+  const others = colours.filter(c => c !== a).sort((x, y) => far(y) - far(x)), b = others[0] || a, pale = c => Math.min(...rgb(c)) > 160;
+  return pale(a) ? [others.find(c => !pale(c)) || '#56657a', a] : [a, b];
 }
 function starPath(cx, cy, R, r) { let d = ''; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r : R; d += (i ? 'L' : 'M') + (cx + q * Math.cos(a)).toFixed(1) + ' ' + (cy + q * Math.sin(a)).toFixed(1); } return d + 'Z'; }
 function flagSVG(code, custom = P.nation.flag) {
@@ -607,6 +609,18 @@ function renderMap() {
   if (P.justUnlocked != null) { const ju = P.justUnlocked; P.justUnlocked = null; setTimeout(() => { const c = box.querySelector('[data-i="' + ju + '"]'); if (c) { c.scrollIntoView({ block: 'center', behavior: 'smooth' }); sfx('coin'); } }, 500); }
   const done = cleared >= LEVELS.length;
   $('#map-foot').innerHTML = done ? (LEVELS.length >= TOTAL_LEVELS ? '<b>You have cleared all ' + TOTAL_LEVELS + ' missions.</b> Replay any mission to chase three stars.' : '<b>You have cleared every mission built so far (' + LEVELS.length + ' of ' + TOTAL_LEVELS + ').</b> More confrontations are coming. Replay any mission to chase three stars.') : 'Clear a mission to unlock the next. Boss missions are best of 3. Each mission gives you its own coins.';
+}
+
+/* After a win: behind the curtain the map opens, and the commander walks to the next mission. Its briefing opens on arrival. */
+function nextMission(from) {
+  if ($('.curtain:not(.out)') || JOURNEY.on) return;
+  const i = from + 1, L = LEVELS[i], walk = JOURNEY.can();
+  curtain('Next stage', 'Mission ' + L.n + ': ' + L.name, () => {
+    closeModal(); S = null;
+    if (walk) P.justUnlocked = null;                /* the journey shows the new mission itself */
+    renderMap(); show('scr-map');
+    if (walk) JOURNEY.go(from, i, () => openBriefing(i)); else openBriefing(i);
+  }, { cls: 'next', hold: walk ? 350 : 900, music: 'lift' });
 }
 
 function openNationSetup(then) {
@@ -2157,7 +2171,7 @@ function wire() {
     }
     else if (a === 'country') openCountryPicker('Done', () => openMenu('country'), { keep: true, cancel: () => openMenu('country') });
     else if (a === 'country-cancel') { const cb = countryCtx?.cancel; countryCtx = null; openNationSetup.then = null; if (cb) cb(); }
-    else if (a === 'next-level') { const i = S.li + 1, L = LEVELS[i]; curtain('Next stage', 'Mission ' + L.n + ': ' + L.name, () => { closeModal(); S = null; renderMap(); openBriefing(i); show('scr-map'); }, { cls: 'next', hold: 900, music: 'lift' }); }
+    else if (a === 'next-level') nextMission(S.li);
     else if (a === 'rules') openRules();
     else if (a === 'rules-back') openMenu('rules');
     else if (a === 'tips') { S.tut.on = !S.tut.on; if (S.tut.on) S.tut.i = 0; openMenu(a); }
@@ -2181,7 +2195,7 @@ function wire() {
     else if (a === 'dev-powers') { POWER_ORDER.filter(k => k !== 'mobilize').forEach(k => { DEV.inv[k] = POWERS[k].max || 3; }); toast('A full stock of each stockable power (applies to the next battle).'); }
     else if (a === 'buy-ss') buySS();
     else if (a === 'brief-skip') skipFaceOff();
-    else if (a === 'brief-again') { if (!$('.fo-layer')) showFaceOff(); }
+    else if (a === 'brief-again') { if (!$('.fo-layer:not(.gone)')) showFaceOff(); }
     else if (a === 'demo-step') DEMO.go(+b.dataset.k);
     else if (a === 'name-ok') { const v = ($('#name-input').value || '').trim(); if (!v) { $('#name-err').classList.remove('hidden'); $('#name-input').setAttribute('aria-invalid', 'true'); $('#name-input').focus(); return; } P.name = v.slice(0, 20); save(); openCountryStep(); }
     else if (a === 'custom-country') openCustomCountry();

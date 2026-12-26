@@ -45,14 +45,16 @@ const DEMO = (() => {
   const SLOW = 1.35;
 
   /* the cheapest road for the piece on square `from`: a list of moves that ends when goal(state, move) is true. null = there is none.
-     A square that an enemy can hit costs more, so the example does not teach a careless move. */
-  function road(st, from, goal, most) {
+     A square that an enemy can hit costs more, so the example does not teach a careless move.
+     cap: stop when no road can be cheaper than this. */
+  function road(st, from, goal, most, cap) {
     const best = new Map([[from, 0]]), open = [{ i: from, cost: 0, st, moves: [] }];
     let expanded = 0;
     while (open.length && expanded++ < 70) {
       let k = 0;
       for (let q = 1; q < open.length; q++) if (open[q].cost < open[k].cost) k = q;
       const node = open.splice(k, 1)[0];
+      if (node.cost >= cap) return null;
       if (node.end) return node;
       if (node.cost > (best.get(node.i) || 0) || node.moves.length >= (most || 7)) continue;
       for (const m of gen(node.st, node.i, [])) {
@@ -61,6 +63,7 @@ const DEMO = (() => {
         const next = copy(node.st); apply(next, m);
         let cost = node.cost + 1 - (v && !end ? .2 : 0);
         if (!end) {
+          if (best.has(m.t) && best.get(m.t) <= cost) continue;       /* the slow check below only adds to the cost */
           if (attacked(next, m.t)) cost += 1.3;
           if (best.has(m.t) && best.get(m.t) <= cost) continue;
           best.set(m.t, cost);
@@ -84,9 +87,9 @@ const DEMO = (() => {
     for (const i of cells(st, j => own(st.B[j]) && !(opt.not && opt.not(j)))) {
       const t = typeOf(st.B[i]);
       if (opt.type !== undefined && t !== opt.type) continue;
-      const r = road(st, i, goal, opt.most);
+      const extra = (t === TY.k ? 3 : 0) - (t === opt.like ? 1.6 : 0), r = road(st, i, goal, opt.most, best ? best.rank - extra : Infinity);
       if (!r) continue;
-      const cost = r.cost + (t === TY.k ? 3 : 0) - (t === opt.like ? 1.6 : 0);
+      const cost = r.cost + extra;
       if (!best || cost < best.rank) best = { moves: r.moves, rank: cost };
     }
     return best && best.moves;

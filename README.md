@@ -74,7 +74,7 @@ The preview updates as soon as you change a field. Tap **Save country** to keep 
 
 Your land and your buttons take the most saturated colour in the flag. The emblem colour counts too, when an emblem is set. If no colour has any saturation, for example white and black only, the game uses the first stripe colour. The text on your buttons turns white or dark, to suit how light that colour is.
 
-The two colours of your pieces come from the flag too. The first is the same land colour. The second is the flag colour that is furthest from it. A near-white colour counts for less, so it is used only when nothing else is left. The preset countries use fixed pairs, in `COUNTRIES` in `superpower/ui.js`.
+The two colours of your pieces come from the flag too. The first is the same land colour. The second is the flag colour that is furthest from it. A near-white colour counts for less, so it is used only when nothing else is left. The outer band is never pale, because it would not show on ivory: if the first colour is pale, the two change places, and a flag with only pale colours gets a steel band. The preset countries use fixed pairs, in `COUNTRIES` in `superpower/ui.js`.
 
 The game checks your saved country when it loads:
 
@@ -98,6 +98,10 @@ Tap a mission badge on the map, or a mission film, to open its briefing. The bri
 ### Face-off
 
 The first time you open a mission after the page loads, a short face-off plays over the briefing. Your country and the enemy country crash together, and a voice says, for example, "The United States will face China!" If the mission has allies or extra armies, a second line tells you so. Each part of the picture appears when its word is spoken. Tap anywhere on the face-off to skip it. Later opens of the same mission go straight to the example.
+
+**Keyboard and screen readers.** When the face-off opens, keyboard focus goes to **Skip**. The rest of the briefing is inert until the face-off ends. Tab does not reach it, and a screen reader does not read it. A screen reader hears who faces whom. The face-off panel is labelled with a line such as `The United States will face France`. **Skip** is labelled `Skip.` followed by the same line. If the mission has allies or extra armies, that line follows too.
+
+When the face-off ends, by its last line, by a tap or by **Skip**, the briefing is usable again. If focus was on the face-off, it moves to the mission name. If you moved focus elsewhere in the meantime, focus stays where you put it.
 
 The voice is a set of 25 recorded clips in `superpower/audio/voice/`. Each country has two. `me-` and the lower-case country code say your country's name. `foe-` and the code say the enemy's name. `will-face.mp3` says "will face". The four `other-` clips cover allies and extra armies. The game tries three sources, in this order:
 
@@ -289,9 +293,28 @@ Theatres come from the `ACTS` list in `superpower/data.js`. Each theatre shows i
 
 A mission unlocks when the mission before it has at least one star.
 
-When the map opens, it scrolls to the next mission. After a win that unlocks a mission, the map scrolls to that mission and plays a coin sound.
+When the map opens, it scrolls to the next mission. After a win, the next mission is reached by a walk. See After a win.
 
 A best-of-3 boss shows its series score only in the badge's accessible label, for example `best of 3: 1 won, 0 lost`. The score is not drawn on screen.
+
+### After a win
+
+Tap **Next mission** on the result sheet. A curtain says **Next stage** and names the mission. When the curtain lifts, the map opens and your commander walks from the mission you won to the next one. The walk is built by `nextMission()` in `superpower/ui.js` and `JOURNEY` in `superpower/journey.js`.
+
+What you see on the walk:
+
+- A label at the top of the screen. It says **Next mission** above the mission number and name. When the walk enters a new theatre, the label says **New theatre** and gives the theatre's name, for example `New theatre: Border Cities`.
+- Your avatar walks a gold road from the finished badge to the next one. The road is drawn as you go. A Knight and two Pawns follow your avatar.
+- The map scrolls with the walk.
+- The next badge stays dark until the commander arrives. Then it opens, and a coin sound plays.
+
+The walk takes about 2.5 seconds. The commander stands at the finished badge for about half a second, walks, and then stays at the next badge for about 0.7 seconds. A walk into a new theatre takes about 3.3 seconds, because the road is longer. When the walk ends, the briefing of the next mission opens.
+
+To end the walk early, tap anywhere on the screen, press Escape, or press **Skip**. Each one ends the walk at once and opens the briefing. Use this to skip a walk you have seen before.
+
+With reduced motion, there is no walk. See Reduced motion below. The curtain still shows, and the briefing opens as the curtain lifts.
+
+A replay of a mission you have already cleared walks there in the same way. Its badge does not go dark, because it is already open.
 
 ### Theatre images
 
@@ -347,7 +370,7 @@ The films draw about 30 times a second. They draw only while their band is on sc
 2. Generate a new image from that entry. Make it a portrait PNG, 1024 by 1536 pixels. Keep the middle of the image quiet. The badges and the route sit there.
 3. Save the new PNG as `art/map/actNN.png`. Keep the old file if you want to go back.
 4. Convert the PNG to WebP at 768 by 1152 pixels. Save it as `superpower/img/map/actNN.webp`, and replace the old file. Check that the file is 768 by 1152 pixels.
-5. Bump the cache version in `superpower/sw.js`. The `V` constant is `cq-v33` now. Change it to a new value, such as `cq-v34`. The file comment says to bump `V` when a file changes.
+5. Bump the cache version in `superpower/sw.js`. The `V` constant is `cq-v34` now. Change it to a new value, such as `cq-v35`. The file comment says to bump `V` when a file changes.
 6. Open `http://localhost:8765/superpower/` and check the band. Check it in both the cleared and locked states.
 
 ### Add a theatre
@@ -774,7 +797,7 @@ Before the coin rework, a save kept your coins and stocked powers between missio
 
 ## Motion
 
-The result screen, the briefing, the How to play cards, the Armory, the piece moves on the board and the mission films on the map and in the briefing animate. Most of the motion runs only when the system does not ask for reduced motion. See Reduced motion below.
+The result screen, the briefing, the How to play cards, the Armory, the piece moves on the board, the mission films on the map and the walk to the next mission after a win animate. Most of the motion runs only when the system does not ask for reduced motion. See Reduced motion below.
 
 ### Piece motion
 
@@ -813,6 +836,8 @@ On a win:
 - Sparks fall across the sheet in your army colour and the colours of your flag. There are 36 sparks, or 60 for a boss or final win. The spark layer is removed when its animation ends.
 - The primary button glows. The sparks and the glow do not block the button. You can click it while they play.
 
+On a win with a next mission, the sheet has two buttons. **Next mission** is the primary button. **Mission map** goes to the map without the walk. **Next mission** starts the walk. See After a win.
+
 On a loss, the sheet fades in. It shows no sparks, no count-up and no reward rows.
 
 ### Briefing and How to play
@@ -840,7 +865,8 @@ When the system asks for reduced motion (`prefers-reduced-motion: reduce`), the 
 - draws each mission film and each theatre's weather as one still frame, 3.2 seconds into the film,
 - still lets you turn the 3D board by dragging it, because that is your own control.
 - does not shake a locked card,
-- draws each example in the briefing as one still picture, at the moment that best explains its line.
+- draws each example in the briefing as one still picture, at the moment that best explains its line,
+- plays no walk to the next mission after a win. The curtain still shows, and the briefing opens as the curtain lifts (see After a win).
 
 If the setting changes while a result is open, the sparks and counts stop.
 
@@ -1021,7 +1047,15 @@ The run starts a local server for `superpower/` on a free port. It starts the br
 
 The run checks the motion twice. The first pass uses normal motion. The second pass emulates `prefers-reduced-motion: reduce`.
 
-The test hook `window.CR.resultDelay` overrides the result delay in milliseconds. Use `null` for the default or `0` to show the scorecard immediately. The tests in `tests/battle.test.js` cover the default delay, soundtrack, Evolve rules, Sidestep Orders saving and Undo, and View controls. Run them from the `ChessRisk` folder with `node tests/battle.test.js`. The repo has no `package.json`. The file loads the `jsdom` package, unless you set `JSDOM` to the path of a jsdom module.
+The test hook `window.CR.resultDelay` overrides the result delay in milliseconds. Use `null` for the default or `0` to show the scorecard immediately. The tests in `tests/battle.test.js` cover the default delay, soundtrack, Evolve rules, Sidestep Orders saving and Undo, and View controls. They also cover:
+
+- **The journey to the next mission.** A full walk to the next badge, then one briefing. A tap on the layer, **Skip** and Escape each end the walk at once. Reduced motion draws no walk. A second **Next mission** during the curtain or the walk adds no second walk. A replay of a cleared mission does not show the badge as locked. A walk into a new theatre shows `New theatre`. `JOURNEY.go` to a missing badge calls `then()` at once. The service worker caches `journey.js`, and `index.html` loads it before `ui.js`.
+- **Flag colours.** The `flagPair` rules for your piece colours, including pale flags and one-colour flags.
+- **Face-off focus.** Focus goes to **Skip** when the face-off opens, and its label names the two countries. The page behind it is inert. Skip, or the normal end, makes the page usable and moves focus to the mission name.
+- **Dead code.** No game file calls `STORY.brief`. The test fails if one does.
+- **The examples fingerprint.** The test named `the examples of all 100 missions are unchanged by the faster search` takes a SHA-256 over the planned examples of all 100 missions, in mission order, and compares the first 24 hex digits with a fixed value in the test. A deliberate change to missions or examples needs a new value there. Change that one value in `tests/battle.test.js`.
+
+Run them from the `ChessRisk` folder with `node tests/battle.test.js`. The repo has no `package.json`. The file loads the `jsdom` package, unless you set `JSDOM` to the path of a jsdom module.
 
 Each check prints one line that starts with `PASS` or `FAIL`. The last line gives the count, for example `N of M browser UI checks passed`. The process exits with code 1 when a check fails. Some checks end in `negative control`. Each one passes when the test rejects a wrong state, such as a disabled button that must not fire. If a negative control fails, the matching check can no longer tell the two states apart.
 
@@ -1031,11 +1065,17 @@ The file also has a `JSDOM` option. Set `JSDOM` to the path of a jsdom package t
 
 ## Files
 
-- `index.html`: the page. It loads `engine.js`, `data.js`, `music.js`, `motion.js`, `story.js`, `demo.js`, `brief.js`, `lib/three.min.js`, `pieces3d.js`, then `ui.js`. The 3D board uses Three.js. `pieces3d.js` sets `window.CQ3D`, and `ui.js` uses it when it is there. `CQ3D.fire` is covered under Piece motion. The camera reset button is `#cam-reset` in `index.html`.
+- `index.html`: the page. It loads `engine.js`, `data.js`, `music.js`, `motion.js`, `story.js`, `demo.js`, `brief.js`, `journey.js`, `lib/three.min.js`, `pieces3d.js`, then `ui.js`. Keep this order. `journey.js` must load before `ui.js`, which calls it. The 3D board uses Three.js. `pieces3d.js` sets `window.CQ3D`, and `ui.js` uses it when it is there. `CQ3D.fire` is covered under Piece motion. The camera reset button is `#cam-reset` in `index.html`.
 - `motion.js`: the table of motions for each piece type. The 3D board, the flat board and the films all read it. See Piece motion.
 - `story.js`: the mission films, the weather on each theatre band and the marching column. See Films, weather and the column.
 - `demo.js`: the examples in the mission briefing. `DEMO.plan(L)` picks them, and `DEMO.play` draws them. See Briefing examples.
-- `brief.js`: the mission briefing page and the face-off. It calls `openBriefing()` and `stopBrief()`, and `demo.js` for the example.
+- `brief.js`: the mission briefing page and the face-off. It calls `openBriefing()` and `stopBrief()`, and `demo.js` for the example. See Face-off.
+- `journey.js`: the walk after a win. It defines one object, `JOURNEY`, with these members:
+  - `JOURNEY.go(from, to, then)`: plays the walk on the open map from mission `from` to mission `to`. Both are indexes into `LEVELS`, where 0 is mission 1. It calls `then()` when the walk ends. It calls `then()` at once when either badge is missing from the map. A second call while a walk runs does nothing.
+  - `JOURNEY.can()`: returns `false` when the system asks for reduced motion. `nextMission()` in `ui.js` then skips the walk.
+  - `JOURNEY.skip()`: ends the running walk, as a tap or Escape does. No other file calls it.
+  - `JOURNEY.on`: `true` while a walk runs.
+  See After a win.
 - `music.js`: the soundtrack player. It plays the cues in the Soundtrack section. `ui.js` calls `MUSIC.play(name)`, `MUSIC.mood(name)` and `MUSIC.sync()`. The sound switch on the home screen also mutes the music. Browsers need one tap before sound can start.
 - `audio/`: `cq-a.mp3`, `cq-b.mp3` and `cq-c.mp3`. They are the three parts of the track, and their times are listed in the Soundtrack section. The full track is `../soundtrack/00-main.mp3`. To change a cue, edit its parts in `CUES` in `music.js`.
 - `audio/voice/`: the 25 MP3 clips of the face-off announcer. See Face-off. To add a country, see Add a country under Developer notes.
@@ -1045,7 +1085,7 @@ The file also has a `JSDOM` option. Set `JSDOM` to the path of a jsdom package t
 - `style.css`: the styles. The sky theme is `.th-sky` in the palette section. The cloud and tower markers are at the end of the file. The violet, orange and teal styles are just above the mission map styles, which are the last section, from `Mission map: the journey` to the end of the file.
 - `img/map/`: the 15 theatre backdrops for the mission map, `act01.webp` to `act15.webp`. See The mission map.
 - `../art/map/`: the art brief (`BRIEF.md`) and the source PNGs. This folder is not served. It sits outside the web root.
-- `sw.js`: the service worker. `ui.js` registers it. Its cache name is `cq-v33`, in the constant `V`. It precaches the game files, including `motion.js`, `story.js`, `demo.js`, `brief.js`, `pieces3d.js`, `lib/three.min.js`, the 15 images in `img/map/`, the three audio files, the 25 voice clips in `audio/voice/`, the manifest, the two home-screen icons and the four files in `img/ui/`. Audio is cache first. Other requests are network first, with the cache as the offline fallback. Bump `V` when a file changes.
+- `sw.js`: the service worker. `ui.js` registers it. Its cache name is `cq-v34`, in the constant `V`. It precaches the game files, including `motion.js`, `story.js`, `demo.js`, `brief.js`, `journey.js`, `pieces3d.js`, `lib/three.min.js`, the 15 images in `img/map/`, the three audio files, the 25 voice clips in `audio/voice/`, the manifest, the two home-screen icons and the four files in `img/ui/`. Audio is cache first. Other requests are network first, with the cache as the offline fallback. Bump `V` when a file changes.
 - `img/ui/`: the art for the home screen and the menus. `home-key-art.webp` is the home background. `logo.webp` and `logo.svg` are the home logo. `menu-icons.webp` is a sprite sheet for the icons on the pause menu, the home icon bar and the Settings sheet.
 - `manifest.webmanifest` and the icon files: home screen install. The manifest links `icon-192.png?v=2` and `icon-512.png?v=2`. `index.html` links `apple-touch-icon.png?v=2`. The browser tab icon is an inline SVG in `index.html`: a red disc with a dark piece. Change the `?v=` number when you change an icon file, so browsers load the new copy.
 - `bg/`: one background image per theme name in `data.js` (meadow, desert, forest, alpine, steppe, world, sky).
@@ -1268,6 +1308,7 @@ A country needs a flag, a pair of piece colours and two voice clips. The country
 ## Common problems
 
 - **The mission films on the map and the example in the briefing do not move.** Your system asks for reduced motion. Each film and each example part shows one still frame. See Reduced motion.
+- **After a win, the map does not walk to the next mission.** Your system asks for reduced motion. The curtain shows, and the briefing opens as it lifts. See After a win.
 - **The briefing shows text only, with no example and no step buttons.** The mission has no example (see Briefing examples), or the browser cannot draw on a canvas.
 - **The face-off uses the device voice, not the recorded clips.** The clips did not load within 1.5 seconds, a clip failed to load, or the browser has not allowed sound yet. A custom country always uses the device voice. See Face-off.
 - **The face-off has no speech.** Sound is muted, or the device has no English voice. The flags still run on a timer.

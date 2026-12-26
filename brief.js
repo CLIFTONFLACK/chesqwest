@@ -83,7 +83,7 @@ function faceOffHTML(L) {
   const me = country(), foe = foeCountry(L), side = (c, cls) => '<div class="fo-side ' + cls + '"><i class="fo-flag">' + flagSVG(c.code).replace('"none"', '"xMidYMid slice"') + '</i><b' + (c.name.length > 11 ? ' class="long"' : '') + '>' + escapeHTML(c.name) + '</b></div>';
   return '<div class="faceoff" role="img" aria-label="' + escapeHTML(capital(spokenName(me)) + ' will face ' + spokenName(foe)) + '">' + side(me, 'fo-me') + side(foe, 'fo-foe') +
     '<div class="fo-mid"><span>will face</span></div><i class="fo-spark"></i><p class="fo-sub"><b>Mission ' + L.n + ': ' + L.name + '</b>' + (othersLine(L) ? '<small>' + othersLine(L) + '</small>' : '') + '</p></div>' +
-    '<button type="button" class="fo-skip" data-act="brief-skip">Skip</button>';
+    '<button type="button" class="fo-skip" data-act="brief-skip" aria-label="Skip. ' + escapeHTML(capital(spokenName(me)) + ' will face ' + spokenName(foe) + '. ' + othersLine(L)).trim() + '">Skip</button>';
 }
 /* The picture follows the voice: each part appears when its words start. With no voice, a clock does it. */
 function playFaceOff(L, then) {
@@ -154,11 +154,19 @@ function showFaceOff() {
   const L = LEVELS[BR.i];
   DEMO.stop();
   announced.add(BR.i);
+  $('.fo-layer')?.remove();                      /* one that is still fading away */
   const layer = h('div', 'fo-layer');
   layer.innerHTML = faceOffHTML(L);
+  /* the page behind it cannot be reached with the keyboard, and a screen reader gets the announcement with the Skip button */
+  const page = [...$('.brief').children], hide = on => page.forEach(e => { e.inert = on; });
+  hide(true);
   $('.brief').appendChild(layer);
+  $('.fo-skip').focus({ preventScroll: true });
   layer.onclick = skipFaceOff;
   const done = () => {
+    const held = layer.contains(document.activeElement);
+    hide(false);
+    if (held) $('.bname').focus({ preventScroll: true });
     layer.classList.add('gone');
     setTimeout(() => layer.remove(), motionOn() ? 420 : 0);
     startDemo();
@@ -188,7 +196,7 @@ function renderBrief() {
   const L = LEVELS[BR.i], beats = BR.beats, one = beats[0];
   openModal('<div class="brief" data-theme="' + L.theme + '">' +
     '<div class="btop"><span class="bh-num">Mission ' + (L.n < 10 ? '0' : '') + L.n + '<small> / ' + TOTAL_LEVELS + '</small></span>' + vsLine(L) + '</div>' +
-    '<h2 class="bname">' + L.name + '</h2>' +
+    '<h2 class="bname" tabindex="-1">' + L.name + '</h2>' +
     '<div class="demo"><div class="dsteps">' + beats.map((b, k) => '<button type="button" class="dstep" data-act="demo-step" data-k="' + k + '" aria-label="Example ' + (k + 1) + ': ' + escapeHTML(b.head) + '"><span>' + stepLabel(b) + '</span></button>').join('') + '</div>' +
     '<div class="dstage"><canvas class="dfilm" aria-hidden="true"></canvas><span class="dtag">Example</span></div>' +
     '<p class="dsay" aria-hidden="true"><b>' + (one ? one.head : L.name) + '</b><span></span></p>' +

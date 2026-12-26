@@ -1,6 +1,5 @@
 /* chesQwest mission stories: every mission has a small film, drawn live. There are no video files.
    STORY.map() puts the films, the weather and the marching column on the mission map.
-   STORY.brief() plays the film of one mission, large, at the top of its briefing.
    Each film is a pure function of time. The pieces move with the same table as on the board (motion.js). */
 const STORY = (() => {
   const W = 160, H = 90, FLOOR = 70, LOOP = 6.4;                 /* one film: width, height, floor line, length in seconds */
@@ -636,7 +635,7 @@ const STORY = (() => {
 
   /* ---------- the map ---------- */
   const calm = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
-  let bands = [], watcher = null, timer = 0, last = 0, big = null;
+  let bands = [], watcher = null, timer = 0, last = 0;
   /* where the film of a mission sits: beside its badge, on the free side of the road */
   function frameOf(m, w) {
     const mid = m.x > 40 && m.x < 60, left = w * m.x / 100 + 56, s = mid ? Math.min(.82, (w - 10 - left) / W) : Math.min(1.45, (w * .62 - 40) / W);
@@ -688,39 +687,23 @@ const STORY = (() => {
   }
   function trace(x, y, w, h, r) { c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
 
-  /* ---------- the briefing film ---------- */
-  function drawBig(t) {
-    const { cv, ctx, n, act } = big, w = cv.clientWidth, h = cv.clientHeight, dpr = Math.min(2, window.devicePixelRatio || 1);
-    if (!w || !h) return;
-    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
-    c = ctx;
-    const run = calm.matches ? 3.2 : (performance.now() - big.start) / 1000, local = calm.matches ? run : run % LOOP, zoom = 1 + .05 * sin(run * .35), s = w / W * zoom;
-    c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, w, h);
-    c.translate(w / 2, Math.min(h * .5, H * s * .5 + 6)); c.scale(s, s); c.translate(-W / 2, -H / 2);
-    film(n, local, act, 60);
-    c.setTransform(dpr, 0, 0, dpr, 0, 0);
-    if (!calm.matches) { const dip = Math.max(run < LOOP ? 0 : cl(1 - local * 4), cl((local - LOOP + .25) * 4)); if (dip) box(0, 0, w, h, '#09131c', dip); }
-  }
-
   /* ---------- the clock: about 30 frames a second, and only for what can be seen ---------- */
   function covered() { const m = document.getElementById('modal'); return !!(m && !m.classList.contains('hidden')); }
   function tick(ms) {
     timer = 0;
-    if (big && !big.cv.isConnected) big = null;
     bands = bands.filter(b => b.cv.isConnected);
     if (ms - last >= 31) {
       last = ms;
       try {
-        if (big) drawBig(ms / 1000);
-        else if (!covered()) bands.forEach(b => { if (b.seen) drawBand(b, calm.matches ? 3.2 : ms / 1000); });
-      } catch (e) { console.warn('story:', e); bands = []; big = null; return; }   /* a film must never stop the game */
+        if (!covered()) bands.forEach(b => { if (b.seen) drawBand(b, calm.matches ? 3.2 : ms / 1000); });
+      } catch (e) { console.warn('story:', e); bands = []; return; }   /* a film must never stop the game */
     }
     wake();
   }
   function wake() {
     if (timer || document.hidden) return;
     const map = document.getElementById('scr-map');
-    if (!big && !(bands.length && map && !map.classList.contains('hidden'))) return;
+    if (!(bands.length && map && !map.classList.contains('hidden'))) return;
     if (calm.matches && last && performance.now() - last < 400) { timer = setTimeout(() => { timer = 0; timer = requestAnimationFrame(tick); }, 400); return; }
     timer = requestAnimationFrame(tick);
   }
@@ -753,13 +736,9 @@ const STORY = (() => {
       });
       wake();
     },
-    brief(cv, n, act) {
-      const ctx = cv && cv.getContext && cv.getContext('2d');
-      if (!ctx) { big = null; return; }
-      big = { cv, ctx, n, act, start: big && big.n === n ? big.start : performance.now() };
-      wake();
-    },
     wake,
+    /* the journey (journey.js): keep the next mission in the mist until the player gets there, then let it lift */
+    veil(n, on) { const b = bands.find(q => q.missions.some(m => m.n === n && m.next)); if (b) b.reveal = on ? Infinity : performance.now(); },
     /* tests: draw one frame of one film on any canvas */
     still(ctx, n, t, act, scale) { const keep = c; c = ctx; c.save(); c.scale(scale || 1, scale || 1); try { film(n, t, act); } finally { c.restore(); c = keep; } }
   };

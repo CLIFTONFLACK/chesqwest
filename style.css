@@ -783,6 +783,7 @@ input[aria-invalid="true"] { border-color: var(--foe); }
 .bvs svg.flag { flex: none; width: 27px; height: 18px; border-radius: 3px; box-shadow: 0 0 0 1px #ffffff66; }
 .bvs b { font: 800 14px/1.05 var(--display); letter-spacing: .03em; text-transform: uppercase; text-align: left; overflow-wrap: break-word; }
 .bvs em { font: 700 12px/1 var(--mono); text-transform: uppercase; font-style: normal; color: #ffd24a; }
+.brief .bname:focus { outline: none; }
 .brief .bname { font: 900 clamp(32px, 9vw, 46px)/.9 var(--display); text-transform: uppercase; margin: 0; color: #fff; }
 .demo { flex: 1 1 auto; min-height: 262px; display: flex; flex-direction: column; margin: 0 -12px; border-radius: 16px; overflow: hidden; background: #0b1520; border: 1px solid var(--line); }
 .dsteps { display: flex; gap: 6px; padding: 6px 8px 0; }
@@ -1013,7 +1014,28 @@ input[aria-invalid="true"] { border-color: var(--foe); }
 .mini .m i.c { background: #a874ff; } .mini .m i.d { background: #ff9a3c; } .mini .m i.t { background: #2fc7b5; }
 
 /* ---- Mission map: the journey. Each theatre is a painted band with a winding supply route of seven badges. ---- */
-.maplist.route { gap: 0; padding: 8px 0 28px; }
+.maplist.route { gap: 0; padding: 8px 0 28px; position: relative; }
+/* the walk to the next mission (journey.js) */
+.journey { position: fixed; inset: 0; z-index: 150; cursor: pointer; }
+.jr-say { position: absolute; left: 50%; top: max(16px, env(safe-area-inset-top)); transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px); padding: 10px 20px 12px; border-radius: 14px; text-align: center;
+  background: #0b1520ee; border: 1px solid #e0b84f; box-shadow: 0 8px 24px #000a; animation: jr-drop .5s both cubic-bezier(.2,1.3,.4,1); }
+.jr-say small { display: block; font: 600 12px/1.2 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: #f0cf77; }
+.jr-say b { display: block; margin-top: 4px; font: 800 24px/1.1 var(--display); color: #f1ead6; }
+.jr-march { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.jr-march svg { overflow: visible; }
+.jr-march > svg { position: absolute; left: 0; top: 0; width: 1px; height: 1px; }
+.jr-march path[pathLength], .jr-dots { fill: none; stroke-linecap: round; }
+.jr-dots { stroke: rgba(235,226,190,.55); stroke-width: 5; stroke-dasharray: 2 9; }
+.jr-road { stroke: #ffd76a; stroke-width: 7; stroke-dasharray: 100; filter: drop-shadow(0 0 7px rgba(255,215,106,.9)); }
+.jr-you, .jr-man { position: absolute; left: 0; top: 0; will-change: transform; }
+.jr-you { width: 46px; height: 46px; margin: -46px 0 0 -23px; border-radius: 50%; overflow: hidden; border: 3px solid #fff; background: #1c2230; box-shadow: 0 4px 12px #000b, 0 0 0 4px rgba(255,215,106,.55); z-index: 2; }
+.jr-you svg, .jr-you img { width: 100%; height: 100%; display: block; }
+.jr-man { width: 34px; height: 34px; margin: -30px 0 0 -17px; color: var(--ivory); filter: drop-shadow(0 0 1px #000) drop-shadow(0 3px 2px #000a); }
+.node.justwon .badge { animation: jr-won .45s both; }
+.maplist.marching .node.awaits .badge { background: radial-gradient(circle at 35% 30%, #3a3f3a, #20241f 72%); border-color: #4c524a; animation: none; }
+.marching .you { visibility: hidden; }
+@keyframes jr-drop { from { opacity: 0; transform: translate(-50%, -24px); } to { opacity: 1; transform: translate(-50%, 0); } }
+@keyframes jr-won { 40% { transform: scale(1.22); box-shadow: 0 0 0 9px rgba(255,215,106,.5), 0 0 30px 10px rgba(255,215,106,.6); } }
 .theatre { --dom: #7fbf7a; position: relative; margin: 0 0 6px; overflow: hidden; isolation: isolate;
   background: linear-gradient(180deg, rgba(8,12,16,.55), rgba(8,12,16,.25) 40%, rgba(8,12,16,.6)), var(--art, none) center / cover no-repeat, linear-gradient(160deg, #2a3326, #151b14);
   border-top: 2px solid var(--dom); border-bottom: 2px solid rgba(0,0,0,.5); }
