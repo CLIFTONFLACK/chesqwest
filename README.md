@@ -303,7 +303,7 @@ The films draw about 30 times a second. They draw only while their band is on sc
 2. Generate a new image from that entry. Make it a portrait PNG, 1024 by 1536 pixels. Keep the middle of the image quiet. The badges and the route sit there.
 3. Save the new PNG as `art/map/actNN.png`. Keep the old file if you want to go back.
 4. Convert the PNG to WebP at 768 by 1152 pixels. Save it as `superpower/img/map/actNN.webp`, and replace the old file. Check that the file is 768 by 1152 pixels.
-5. Bump the cache version in `superpower/sw.js`. The `V` constant is `cq-v30` now. Change it to a new value, such as `cq-v31`. The file comment says to bump `V` when a file changes.
+5. Bump the cache version in `superpower/sw.js`. The `V` constant is `cq-v31` now. Change it to a new value, such as `cq-v32`. The file comment says to bump `V` when a file changes.
 6. Open `http://localhost:8765/superpower/` and check the band. Check it in both the cleared and locked states.
 
 ### Add a theatre
@@ -993,7 +993,7 @@ The file also has a `JSDOM` option. Set `JSDOM` to the path of a jsdom package t
 - `style.css`: the styles. The sky theme is `.th-sky` in the palette section. The cloud and tower markers are at the end of the file. The violet, orange and teal styles are just above the mission map styles, which are the last section, from `Mission map: the journey` to the end of the file.
 - `img/map/`: the 15 theatre backdrops for the mission map, `act01.webp` to `act15.webp`. See The mission map.
 - `../art/map/`: the art brief (`BRIEF.md`) and the source PNGs. This folder is not served. It sits outside the web root.
-- `sw.js`: the service worker. `ui.js` registers it. Its cache name is `cq-v30`, in the constant `V`. It precaches the game files, including `motion.js` and `story.js`, `pieces3d.js`, `lib/three.min.js`, the 15 images in `img/map/`, the three audio files, the manifest, the two home-screen icons and the four files in `img/ui/`. Audio is cache first. Other requests are network first, with the cache as the offline fallback. Bump `V` when a file changes.
+- `sw.js`: the service worker. `ui.js` registers it. Its cache name is `cq-v31`, in the constant `V`. It precaches the game files, including `motion.js` and `story.js`, `pieces3d.js`, `lib/three.min.js`, the 15 images in `img/map/`, the three audio files, the manifest, the two home-screen icons and the four files in `img/ui/`. Audio is cache first. Other requests are network first, with the cache as the offline fallback. Bump `V` when a file changes.
 - `img/ui/`: the art for the home screen and the menus. `home-key-art.webp` is the home background. `logo.webp` and `logo.svg` are the home logo. `menu-icons.webp` is a sprite sheet for the icons on the pause menu, the home icon bar and the Settings sheet.
 - `manifest.webmanifest` and the icon files: home screen install. The manifest links `icon-192.png?v=2` and `icon-512.png?v=2`. `index.html` links `apple-touch-icon.png?v=2`. The browser tab icon is an inline SVG in `index.html`: a red disc with a dark piece. Change the `?v=` number when you change an icon file, so browsers load the new copy.
 - `bg/`: one background image per theme name in `data.js` (meadow, desert, forest, alpine, steppe, world, sky).

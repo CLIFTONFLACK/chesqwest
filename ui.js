@@ -1406,6 +1406,9 @@ function undo() {
   st.B = u.B; st.ID = u.ID; st.OW = u.OW; st.SH = u.SH; st.TR = u.TR; st.IC = u.IC; st.nextId = u.nextId; st.sidestep = u.ss; S.turn = u.turn; S.bank = u.bank; S.trail.length = u.trail;
   S.wallet = u.wallet; S.earned = u.earned; S.inv = u.inv; S.lost = u.lost; S.powerUsed = u.powerUsed; S.extra = u.extra; S.last = u.last; S.round = u.round; S.hold = u.hold; S.fallenKing = u.fallenKing;
   S.sel = -1; S.moves = []; S.mode = null; S.tgts = []; S.hint = null;
+  /* a piece that was never placed goes at once: it is not a loss, so it does not play a death */
+  const back = new Set(st.ID.filter((_, i) => st.B[i]));
+  for (const [id, n] of S.nodes) if (!back.has(id)) { S.nodes.delete(id); n.remove(); }
   keepSidestep(); sfx('ui'); render();
 }
 
@@ -1419,8 +1422,8 @@ function playerMove(m) {
   rememberFallenKing(res.cap, m.t);
   if (m.k === 2) { beam(m.f, m.t); sfx('shot'); }
   else if (!res.cap) sfx('move');
-  /* the coins count at once, the bang waits for the blow */
-  const striker = typeOf(st.B[m.k === 2 ? m.f : m.t]), blow = res.cap ? hitTime(res.promoted ? 1 : striker, m.k === 2 ? 'fire' : 'attack') : 0;
+  /* the coins count at once, the bang waits for the blow. A Pawn that promotes strikes as its new piece, as the board draws it. */
+  const blow = res.cap ? hitTime(typeOf(st.B[m.k === 2 ? m.f : m.t]), m.k === 2 ? 'fire' : 'attack') : 0;
   if (res.cap) {
     S.taken = true;
     award(PTS[typeOf(res.cap)], m.t, NAMES[typeOf(res.cap)]);
@@ -1474,7 +1477,7 @@ function aiStep(k) {
   const res = apply(st, mv);
   rememberFallenKing(res.cap, mv.t);
   if (mv.k === 2) { if (!hid) beam(mv.f, mv.t); sfx(hid ? 'move' : 'shot'); } else if (hid || !res.cap) sfx('move');
-  const blow = res.cap && !hid ? hitTime(res.promoted ? 1 : typeOf(st.B[mv.k === 2 ? mv.f : mv.t]), mv.k === 2 ? 'fire' : 'attack') : 0;
+  const blow = res.cap && !hid ? hitTime(typeOf(st.B[mv.k === 2 ? mv.f : mv.t]), mv.k === 2 ? 'fire' : 'attack') : 0;
   if (res.cap) {
     S.taken = true;
     if (sideOf(res.cap) === 1) S.lost++;
